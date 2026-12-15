@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Any, List
 from pydantic import BaseModel, Field
-from GraphSystem.PortTypes import PortTypes, PortDirection
+from GraphSystem.PortTypes import PortTypes, PortDirection, RenderMode
 
 class Port(BaseModel):
     """
@@ -18,7 +18,9 @@ class Node(BaseModel, ABC):
     """
     name: str
     type: str
+    render_mode: RenderMode = RenderMode.STANDARD
     ports: List[Port] = Field(default_factory=list)
+
 
     @classmethod
     def JsonSchema(cls) -> dict[str, Any]:

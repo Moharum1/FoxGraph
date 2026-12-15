@@ -17,3 +17,11 @@ class PortDirection(str, Enum):
     """
     INPUT = "Input"
     OUTPUT = "Output"
+
+class RenderMode(str, Enum):
+    """
+    Define the types of nodes.
+    """
+    STANDARD = "standard"  # Generic FoxNode (inputs left, outputs right)
+    CONSTANT = "constant"  # Inline value editor based on output port type
+    CUSTOM = "custom"      # Looks up a dedicated Svelte component by node.type

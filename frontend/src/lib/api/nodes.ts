@@ -2,6 +2,7 @@ import axios from "axios";
 
 export type PortType = "int" | "float" | "string" | "bool" | "list" | "dict";
 export type PortDirection = "Input" | "Output";
+export type render_mode = "standard" | "constant" | "custom"
 
 export interface PortDefinition {
   id: string;
@@ -14,6 +15,7 @@ export interface PortDefinition {
 export interface NodeDefinition extends Record<string, unknown> {
   name: string;
   type: string;
+  render_mode: render_mode;
   ports: PortDefinition[];
 }
 

@@ -11,9 +11,11 @@
   } from "@xyflow/svelte";
   import type { NodeDefinition } from "./api/nodes";
   import BaseNode from "./BaseNode.svelte";
+  import ConstantNode from "./ConstantNode.svelte";
 
   const nodeTypes: NodeTypes = {
     BaseNode,
+    ConstantNode,
   };
 
   const { screenToFlowPosition } = useSvelteFlow();
@@ -42,7 +44,7 @@
 
     const newNode: Node<NodeDefinition> = {
       id: `node-${nextId++}`,
-      type: "BaseNode",
+      type: nodeDef.render_mode === "constant" ? "ConstantNode" : "BaseNode",
       position,
       data: nodeDef,
       origin: [0.5, 0.5],

@@ -1,7 +1,12 @@
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from GraphSystem import AddNode
+from GraphSystem import (
+    AddNode,
+    ConstantBoolNode,
+    ConstantFloatNode,
+    ConstantIntNode,
+)
 
 app = FastAPI(title="FoxGraph Backend")
 
@@ -23,6 +28,9 @@ async def root():
 async def nodes_info():
     return [
         AddNode.JsonSchema(),
+        ConstantFloatNode.JsonSchema(),
+        ConstantIntNode.JsonSchema(),
+        ConstantBoolNode.JsonSchema(),
     ]
 
 
