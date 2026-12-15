@@ -1,0 +1,29 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Inry", email = "moharum4@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.1",
+    "lxml>=6.2.1",
+    "numpy>=2.5.5",
+    "pydantic>=2.14.4",
+    "uvicorn[standard]>=0.57.0",
+]
+
+[project.scripts]
+backend = "backend:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "maturin>=1.16.0",
+    "pyinstaller>=6.22.3",
+]
