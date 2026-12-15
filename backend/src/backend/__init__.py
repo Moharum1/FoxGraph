@@ -1,10 +1,9 @@
-from GraphSystem import AddNode
-import json
+from backend.main import app, run
 
 def main() -> None:
-    schema = AddNode.JsonSchema()
-    print("Working")
-    print(json.dumps(schema, indent=4))
+    run()
+
+__all__ = ["app", "main", "run"]
 
 if __name__ == "__main__":
     main()

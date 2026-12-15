@@ -1,0 +1,8 @@
+{
+  "python.venvFolders": [
+    "backend/.venv"
+  ],
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}/backend/src"
+  ]
+}
