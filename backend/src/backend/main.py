@@ -1,12 +1,26 @@
+from typing import Any
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import ValidationError
+from GraphSystem.PortTypes import PortDirection
+from graphlib import CycleError, TopologicalSorter
 from GraphSystem import (
     AddNode,
     ConstantBoolNode,
     ConstantFloatNode,
     ConstantIntNode,
+    Node,
+    OutputIntNode,
 )
+
+NODE_REGISTRY: dict[str, type[Node]] = {
+    "math_add": AddNode,
+    "constant_float": ConstantFloatNode,
+    "constant_int": ConstantIntNode,
+    "constant_bool": ConstantBoolNode,
+    "output_int": OutputIntNode,
+}
 
 app = FastAPI(title="FoxGraph Backend")
 
@@ -26,12 +40,52 @@ async def root():
 
 @app.get("/api/v1/NodesInfo")
 async def nodes_info():
-    return [
-        AddNode.JsonSchema(),
-        ConstantFloatNode.JsonSchema(),
-        ConstantIntNode.JsonSchema(),
-        ConstantBoolNode.JsonSchema(),
-    ]
+    return [cls.JsonSchema() for cls in NODE_REGISTRY.values()]
+
+
+@app.post("/api/v1/run")
+async def run_graph(raw_nodes: list[dict[str, Any]]):
+    parsed_nodes: dict[str, Node] = {}
+
+    for raw_node in raw_nodes:
+        node_type = raw_node.get("type")
+        node_cls = NODE_REGISTRY.get(node_type) if isinstance(node_type, str) else None
+        if node_cls is None:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unknown node type: {node_type!r}",
+            )
+        try:
+            parsed_nodes[raw_node["id"]] = node_cls.model_validate(raw_node)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=exc.errors()) from exc
+    
+    ordered_nodes = await _SortNodes(list(parsed_nodes.values()))
+
+    # Start Execution
+    for node_id in ordered_nodes:
+        node = parsed_nodes[node_id]
+        for port in node.ports:
+            if port.direction == PortDirection.INPUT:
+                for dependecy in port.connectedNode:
+                    for downStreamPort in parsed_nodes[dependecy].ports:
+                        if downStreamPort.name == "result": 
+                            port.value = downStreamPort.value
+        node.execute()
+
+    return parsed_nodes
+
+async def _SortNodes(nodes: list[Node]) -> list[str]:
+    ts: TopologicalSorter[str] = TopologicalSorter()
+    for node in nodes:
+        deps = [
+            dependency
+            for port in node.ports
+            if port.direction == PortDirection.INPUT
+            for dependency in port.connectedNode
+        ]
+        ts.add(node.id, *deps)
+    return list(ts.static_order())
 
 
 def run(host: str = "127.0.0.1", port: int = 8000, reload: bool = True) -> None:

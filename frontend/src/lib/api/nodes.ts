@@ -5,14 +5,15 @@ export type PortDirection = "Input" | "Output";
 export type render_mode = "standard" | "constant" | "custom"
 
 export interface PortDefinition {
-  id: string;
   name: string;
   type: PortType;
   direction: PortDirection;
   value: unknown;
+  connectedNode: string[];
 }
 
 export interface NodeDefinition extends Record<string, unknown> {
+  id: string;
   name: string;
   type: string;
   render_mode: render_mode;
@@ -26,7 +27,24 @@ export const apiClient = axios.create({
   },
 });
 
+export interface ParsedNodeResult {
+  class: string;
+  data: NodeDefinition;
+}
+
+export interface RunGraphResponse {
+  count: number;
+  nodes: ParsedNodeResult[];
+}
+
 export async function fetchNodesInfo(): Promise<NodeDefinition[]> {
   const response = await apiClient.get<NodeDefinition[]>("/api/v1/NodesInfo");
+  return response.data;
+}
+
+export async function runGraph(
+  nodes: NodeDefinition[],
+): Promise<RunGraphResponse> {
+  const response = await apiClient.post<RunGraphResponse>("/api/v1/run", nodes);
   return response.data;
 }

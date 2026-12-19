@@ -4,4 +4,5 @@ from GraphSystem.Test import (
     ConstantBoolNode,
     ConstantFloatNode,
     ConstantIntNode,
+    OutputIntNode,
 )

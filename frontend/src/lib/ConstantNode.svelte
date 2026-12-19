@@ -37,18 +37,30 @@
 
   function setPortValue(nextValue: unknown) {
     if (!outputPort) return;
-    const updatedPorts = data.ports.map((port) =>
-      port.name === outputPort.name && port.direction === outputPort.direction
-        ? { ...port, value: nextValue }
-        : port,
-    );
-    updateNodeData(id, { ports: updatedPorts });
+    const portName = outputPort.name;
+    const portDirection = outputPort.direction;
+    updateNodeData(id, (node) => {
+      const currentData = node.data as NodeDefinition;
+      return {
+        ports: currentData.ports.map((port) =>
+          port.name === portName && port.direction === portDirection
+            ? { ...port, value: nextValue }
+            : port,
+        ),
+      };
+    });
   }
 
   function onNumberInput(event: Event) {
     if (!outputPort) return;
-    const raw = (event.currentTarget as HTMLInputElement).value;
-    if (raw === "" || raw === "-") return;
+    const raw = (event.currentTarget as HTMLInputElement).value.trim();
+    if (raw === "") {
+      if (event.type === "change") {
+        setPortValue(0);
+      }
+      return;
+    }
+    if (raw === "-") return;
 
     const parsed =
       outputPort.type === "int"
@@ -64,8 +76,23 @@
     setPortValue(raw);
   }
 
-  function toggleBool() {
-    setPortValue(!Boolean(outputPort?.value));
+  function handleNodeClick(event: MouseEvent) {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest(".svelte-flow__handle, input")) return;
+    onNodeClick?.(id, data, event);
+  }
+
+  function toggleBool(event: MouseEvent) {
+    const nextValue = !Boolean(outputPort?.value);
+    setPortValue(nextValue);
+    if (outputPort) {
+      const updatedPorts = data.ports.map((port) =>
+        port.name === outputPort.name && port.direction === outputPort.direction
+          ? { ...port, value: nextValue }
+          : port,
+      );
+      onNodeClick?.(id, { ...data, ports: updatedPorts }, event);
+    }
   }
 </script>
 
@@ -95,7 +122,14 @@
     <div class="bool-caption">{data.name}</div>
   </div>
 {:else if outputPort}
-  <div class="const-node" class:selected style={`--port-color: ${portColor};`}>
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    class="const-node"
+    class:selected
+    style={`--port-color: ${portColor};`}
+    onclick={handleNodeClick}
+  >
     <div class="node-header">
       <div class="node-icon" aria-hidden="true">
         {outputPort.type === "int"
@@ -118,6 +152,7 @@
           step={outputPort.type === "int" ? "1" : "any"}
           value={outputPort.value ?? 0}
           oninput={onNumberInput}
+          onchange={onNumberInput}
           aria-label={data.name}
         />
       {:else}

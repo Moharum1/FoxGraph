@@ -24,4 +24,5 @@ class RenderMode(str, Enum):
     """
     STANDARD = "standard"  # Generic FoxNode (inputs left, outputs right)
     CONSTANT = "constant"  # Inline value editor based on output port type
+    OUTPUT = "output"      # Read-only display node (input port only)
     CUSTOM = "custom"      # Looks up a dedicated Svelte component by node.type

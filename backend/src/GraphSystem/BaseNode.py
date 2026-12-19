@@ -7,15 +7,17 @@ class Port(BaseModel):
     """
     Represents a single input or output port on a node.
     """
-    name: str
+    name: str 
     type: PortTypes
     direction: PortDirection
     value: Any = None
+    connectedNode : List[str] = Field(default_factory=list)
 
 class Node(BaseModel, ABC):
     """
     Represents a single node in the graph.
     """
+    id : str = Field(default="")
     name: str
     type: str
     render_mode: RenderMode = RenderMode.STANDARD
