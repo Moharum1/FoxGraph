@@ -5,6 +5,7 @@
   let paletteNodes = $state<NodeDefinition[]>([]);
   let loading = $state(true);
   let error = $state<string | null>(null);
+  let isOpen = $state(false);
 
   async function loadNodes() {
     loading = true;
@@ -20,17 +21,55 @@
 
   onMount(loadNodes);
 
+  function toggleMenu() {
+    isOpen = !isOpen;
+  }
+
+  function closeMenu() {
+    isOpen = false;
+  }
+
   function onDragStart(event: DragEvent, node: NodeDefinition) {
     if (!event.dataTransfer) return;
     event.dataTransfer.setData("application/foxgraph-node", JSON.stringify(node));
     event.dataTransfer.effectAllowed = "move";
   }
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key === "Escape" && isOpen) {
+      closeMenu();
+    }
+  }
 </script>
 
-<aside class="sidebar">
+<svelte:window onkeydown={onKeyDown} />
+
+<button
+  type="button"
+  class="orb-toggle"
+  class:open={isOpen}
+  onclick={toggleMenu}
+  aria-label={isOpen ? "Close node panel" : "Open node panel"}
+  aria-expanded={isOpen}
+  title={isOpen ? "Close nodes" : "Nodes"}
+>
+  <span class="orb-icon" aria-hidden="true">{isOpen ? "×" : "+"}</span>
+</button>
+
+<aside class="sidebar" class:open={isOpen} aria-hidden={!isOpen}>
   <div class="sidebar-header">
-    <h2>Nodes</h2>
-    <p>Drag onto the canvas</p>
+    <div>
+      <h2>Nodes</h2>
+      <p>Drag onto the canvas</p>
+    </div>
+    <button
+      type="button"
+      class="close-btn"
+      onclick={closeMenu}
+      aria-label="Close node panel"
+    >
+      ×
+    </button>
   </div>
 
   {#if loading}
@@ -46,7 +85,7 @@
         <div
           class="dnd-node"
           role="button"
-          tabindex="0"
+          tabindex={isOpen ? 0 : -1}
           draggable="true"
           ondragstart={(event) => onDragStart(event, node)}
         >
@@ -61,12 +100,67 @@
 </aside>
 
 <style>
+  .orb-toggle {
+    position: fixed;
+    top: 50%;
+    right: 0;
+    z-index: 30;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff6d5a 0%, #f04e3e 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(240, 78, 62, 0.38);
+    transform: translate(50%, -50%) scale(1);
+    transition:
+      transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      right 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.2s ease;
+  }
+
+  .orb-toggle:hover {
+    transform: translate(-14px, -50%) scale(1.18);
+    box-shadow: 0 10px 28px rgba(240, 78, 62, 0.5);
+  }
+
+  .orb-toggle:active {
+    transform: translate(-14px, -50%) scale(1.06);
+  }
+
+  .orb-toggle.open {
+    right: 260px;
+    transform: translate(50%, -50%) scale(0.92);
+  }
+
+  .orb-toggle.open:hover {
+    transform: translate(50%, -50%) scale(1.08);
+  }
+
+  .orb-icon {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+    margin-top: -1px;
+  }
+
   .sidebar {
-    width: 240px;
-    height: 100%;
-    background: #ffffff;
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 20;
+    width: 260px;
+    height: 100vh;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
     border-left: 1px solid #e2e8f0;
-    padding: 16px;
+    box-shadow: -8px 0 28px rgba(15, 23, 42, 0.1);
+    padding: 18px 16px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -74,6 +168,25 @@
     font-family: system-ui, -apple-system, sans-serif;
     user-select: none;
     overflow-y: auto;
+    transform: translateX(100%);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sidebar-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
   }
 
   .sidebar-header h2 {
@@ -87,6 +200,29 @@
     margin: 4px 0 0;
     font-size: 12px;
     color: #64748b;
+  }
+
+  .close-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #64748b;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .close-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
   }
 
   .status {

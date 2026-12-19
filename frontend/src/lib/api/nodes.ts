@@ -2,7 +2,7 @@ import axios from "axios";
 
 export type PortType = "int" | "float" | "string" | "bool" | "list" | "dict";
 export type PortDirection = "Input" | "Output";
-export type render_mode = "standard" | "constant" | "custom"
+export type render_mode = "standard" | "constant" | "output" | "custom";
 
 export interface PortDefinition {
   name: string;
@@ -27,15 +27,7 @@ export const apiClient = axios.create({
   },
 });
 
-export interface ParsedNodeResult {
-  class: string;
-  data: NodeDefinition;
-}
-
-export interface RunGraphResponse {
-  count: number;
-  nodes: ParsedNodeResult[];
-}
+export type RunGraphResponse = Record<string, NodeDefinition>;
 
 export async function fetchNodesInfo(): Promise<NodeDefinition[]> {
   const response = await apiClient.get<NodeDefinition[]>("/api/v1/NodesInfo");

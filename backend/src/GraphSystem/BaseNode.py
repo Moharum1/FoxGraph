@@ -18,6 +18,7 @@ class Node(BaseModel, ABC):
     Represents a single node in the graph.
     """
     id : str = Field(default="")
+    category: str = Field(default="")
     name: str
     type: str
     render_mode: RenderMode = RenderMode.STANDARD

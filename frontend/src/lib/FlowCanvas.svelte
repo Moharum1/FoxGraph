@@ -13,10 +13,12 @@
   import { setNodeClickHandler } from "./nodeContext";
   import BaseNode from "./BaseNode.svelte";
   import ConstantNode from "./ConstantNode.svelte";
+  import OutputNode from "./OutputNode.svelte";
 
   const nodeTypes: NodeTypes = {
     BaseNode,
     ConstantNode,
+    OutputNode,
   };
 
   const { screenToFlowPosition } = useSvelteFlow();
@@ -72,6 +74,15 @@
       );
       const result = await runGraph(payloads);
       console.log("Run result:", result);
+
+      nodes = nodes.map((node) => {
+        const updated = result[node.id];
+        if (!updated) return node;
+        return {
+          ...node,
+          data: updated,
+        };
+      });
     } catch (err) {
       console.error("Failed to run graph:", err);
     } finally {
@@ -100,9 +111,15 @@
     });
 
     const nodeId = `node-${nextId++}`;
+    const nodeType =
+      nodeDef.render_mode === "constant"
+        ? "ConstantNode"
+        : nodeDef.render_mode === "output"
+          ? "OutputNode"
+          : "BaseNode";
     const newNode: Node<NodeDefinition> = {
       id: nodeId,
-      type: nodeDef.render_mode === "constant" ? "ConstantNode" : "BaseNode",
+      type: nodeType,
       position,
       data: {
         ...nodeDef,
