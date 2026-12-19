@@ -10,6 +10,7 @@
     type NodeTypes,
   } from "@xyflow/svelte";
   import type { NodeDefinition } from "./api/nodes";
+  import { setNodeClickHandler } from "./nodeContext";
   import BaseNode from "./BaseNode.svelte";
   import ConstantNode from "./ConstantNode.svelte";
 
@@ -23,6 +24,42 @@
   let nodes = $state.raw<Node[]>([]);
   let edges = $state.raw<Edge[]>([]);
   let nextId = 1;
+
+  function dumpNodeJson(id: string, data: NodeDefinition) {
+    const ports = data.ports.map((port) => {
+      const connectedNodes =
+        port.direction === "Input"
+          ? edges
+              .filter(
+                (edge) =>
+                  edge.target === id && edge.targetHandle === `in:${port.name}`,
+              )
+              .map((edge) => edge.source)
+          : edges
+              .filter(
+                (edge) =>
+                  edge.source === id &&
+                  edge.sourceHandle === `out:${port.name}`,
+              )
+              .map((edge) => edge.target);
+
+      return {
+        ...port,
+        connectedNodes,
+      };
+    });
+
+    const payload = {
+      id,
+      ...data,
+      ports,
+    };
+
+    console.log(JSON.stringify(payload, null, 2));
+    return payload;
+  }
+
+  setNodeClickHandler(dumpNodeJson);
 
   function onDragOver(event: DragEvent) {
     event.preventDefault();

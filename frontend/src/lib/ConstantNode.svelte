@@ -7,6 +7,7 @@
     type Node,
   } from "@xyflow/svelte";
   import type { NodeDefinition, PortType } from "./api/nodes";
+  import { getNodeClickHandler } from "./nodeContext";
 
   let {
     id,
@@ -15,6 +16,7 @@
   }: NodeProps<Node<NodeDefinition>> = $props();
 
   const { updateNodeData } = useSvelteFlow();
+  const onNodeClick = getNodeClickHandler();
 
   const portColors: Record<PortType, string> = {
     int: "#3b82f6",

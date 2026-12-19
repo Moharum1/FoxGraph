@@ -1,13 +1,15 @@
 <script lang="ts">
-  import {
-    Handle,
-    Position,
-    type NodeProps,
-    type Node,
-  } from "@xyflow/svelte";
+  import { Handle, Position, type NodeProps, type Node } from "@xyflow/svelte";
   import type { NodeDefinition, PortType } from "./api/nodes";
+  import { getNodeClickHandler } from "./nodeContext";
 
-  let { data, selected = false }: NodeProps<Node<NodeDefinition>> = $props();
+  let {
+    id,
+    data,
+    selected = false,
+  }: NodeProps<Node<NodeDefinition>> = $props();
+
+  const onNodeClick = getNodeClickHandler();
 
   let inputs = $derived(data.ports.filter((p) => p.direction === "Input"));
   let outputs = $derived(data.ports.filter((p) => p.direction === "Output"));
@@ -20,6 +22,12 @@
     list: "#8b5cf6",
     dict: "#ec4899",
   };
+
+  function handleCenterClick(event: MouseEvent) {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest(".svelte-flow__handle")) return;
+    onNodeClick?.(id, data, event);
+  }
 
   function getPortColor(type: PortType): string {
     return portColors[type] ?? "#64748b";
@@ -45,7 +53,13 @@
     </div>
   </div>
 
-  <div class="node-body">
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    class="node-body"
+    class:clickable={Boolean(onNodeClick)}
+    onclick={handleCenterClick}
+  >
     <div class="ports-column inputs">
       {#each inputs as port (port.name)}
         <div class="port-row left">
@@ -98,7 +112,12 @@
     box-shadow:
       0 2px 6px rgba(15, 23, 42, 0.06),
       0 1px 2px rgba(15, 23, 42, 0.04);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family:
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
     transition:
       border-color 0.15s ease,
       box-shadow 0.15s ease,
@@ -174,6 +193,10 @@
     padding: 8px 0 10px;
   }
 
+  .node-body.clickable {
+    cursor: pointer;
+  }
+
   .ports-column {
     display: flex;
     flex-direction: column;
@@ -234,6 +257,7 @@
   .n8n-node :global(.svelte-flow__handle:hover) {
     transform: translateY(-50%) scale(1.25);
     background: var(--port-color, #ff6d5a);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--port-color, #ff6d5a) 25%, transparent);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--port-color, #ff6d5a) 25%, transparent);
   }
 </style>
