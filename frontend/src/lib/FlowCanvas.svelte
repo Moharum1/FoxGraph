@@ -14,11 +14,15 @@
   import BaseNode from "./BaseNode.svelte";
   import ConstantNode from "./ConstantNode.svelte";
   import OutputNode from "./OutputNode.svelte";
+  import XmlFileUploadNode from "./XmlFileUploadNode.svelte";
+  import AgentNode from "./AgentNode.svelte";
 
   const nodeTypes: NodeTypes = {
     BaseNode,
     ConstantNode,
     OutputNode,
+    file_upload_xml: XmlFileUploadNode,
+    ai_agent: AgentNode,
   };
 
   const { screenToFlowPosition } = useSvelteFlow();
@@ -116,7 +120,9 @@
         ? "ConstantNode"
         : nodeDef.render_mode === "output"
           ? "OutputNode"
-          : "BaseNode";
+          : nodeDef.render_mode === "custom" && nodeDef.type in nodeTypes
+            ? nodeDef.type
+            : "BaseNode";
     const newNode: Node<NodeDefinition> = {
       id: nodeId,
       type: nodeType,
@@ -157,7 +163,7 @@
     class="overview"
     proOptions={{ hideAttribution: true }}
   >
-    <Background patternColor="#aaa" gap={16} />
+    <Background patternColor="var(--color-canvas-dot)" gap={16} />
     <Controls />
     <MiniMap zoomable pannable height={120} />
   </SvelteFlow>
@@ -179,13 +185,13 @@
     padding: 8px 18px;
     border: none;
     border-radius: 8px;
-    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, var(--color-run) 0%, var(--color-run-strong) 100%);
+    color: var(--color-on-accent);
     font-family: system-ui, -apple-system, sans-serif;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(22, 163, 74, 0.35);
+    box-shadow: 0 2px 8px rgb(var(--run-rgb) / 0.35);
     transition:
       transform 0.12s ease,
       box-shadow 0.15s ease,
@@ -194,7 +200,7 @@
 
   .run-button:hover:not(:disabled) {
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.45);
+    box-shadow: 0 4px 12px rgb(var(--run-rgb) / 0.45);
   }
 
   .run-button:active:not(:disabled) {

@@ -19,12 +19,12 @@
   const onNodeClick = getNodeClickHandler();
 
   const portColors: Record<PortType, string> = {
-    int: "#3b82f6",
-    float: "#06b6d4",
-    string: "#10b981",
-    bool: "#f59e0b",
-    list: "#8b5cf6",
-    dict: "#ec4899",
+    int: "var(--port-int)",
+    float: "var(--port-float)",
+    string: "var(--port-string)",
+    bool: "var(--port-bool)",
+    list: "var(--port-list)",
+    dict: "var(--port-dict)",
   };
 
   let outputPort = $derived(
@@ -32,7 +32,7 @@
   );
 
   let portColor = $derived(
-    outputPort ? (portColors[outputPort.type] ?? "#64748b") : "#64748b",
+    outputPort ? (portColors[outputPort.type] ?? "var(--color-text-muted)") : "var(--color-text-muted)",
   );
 
   function setPortValue(nextValue: unknown) {
@@ -116,7 +116,7 @@
       type="source"
       position={Position.Right}
       id={`out:${outputPort.name}`}
-      style={`--port-color: ${isOn ? "#10b981" : portColor};`}
+      style={`--port-color: ${isOn ? "var(--color-success)" : portColor};`}
     />
 
     <div class="bool-caption">{data.name}</div>
@@ -179,13 +179,13 @@
   /* --- Numeric / Text Constant Node (n8n card style) --- */
   .const-node {
     min-width: 190px;
-    background: #ffffff;
-    color: #1e293b;
-    border: 1.5px solid #cbd5e1;
+    background: var(--color-surface);
+    color: var(--color-text-strong);
+    border: 1.5px solid var(--color-border);
     border-radius: 12px;
     box-shadow:
-      0 2px 6px rgba(15, 23, 42, 0.06),
-      0 1px 2px rgba(15, 23, 42, 0.04);
+      0 2px 6px rgb(var(--ink-rgb) / 0.06),
+      0 1px 2px rgb(var(--ink-rgb) / 0.04);
     font-family:
       system-ui,
       -apple-system,
@@ -198,17 +198,17 @@
   }
 
   .const-node:hover {
-    border-color: #94a3b8;
+    border-color: var(--color-border-hover);
     box-shadow:
-      0 6px 16px rgba(15, 23, 42, 0.1),
-      0 2px 4px rgba(15, 23, 42, 0.06);
+      0 6px 16px rgb(var(--ink-rgb) / 0.1),
+      0 2px 4px rgb(var(--ink-rgb) / 0.06);
   }
 
   .const-node.selected {
-    border-color: #ff6d5a;
+    border-color: var(--color-accent);
     box-shadow:
-      0 0 0 3px rgba(255, 109, 90, 0.22),
-      0 8px 20px rgba(15, 23, 42, 0.12);
+      0 0 0 3px rgb(var(--accent-rgb) / 0.22),
+      0 8px 20px rgb(var(--ink-rgb) / 0.12);
   }
 
   .node-header {
@@ -216,8 +216,8 @@
     align-items: center;
     gap: 10px;
     padding: 8px 12px;
-    border-bottom: 1px solid #f1f5f9;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border-bottom: 1px solid var(--color-surface-sunken);
+    background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
     border-radius: 10px 10px 0 0;
   }
 
@@ -225,8 +225,8 @@
     width: 28px;
     height: 28px;
     border-radius: 8px;
-    background: var(--port-color, #06b6d4);
-    color: #ffffff;
+    background: var(--port-color, var(--port-float));
+    color: var(--color-on-accent);
     font-size: 13px;
     font-weight: 700;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -248,7 +248,7 @@
   .node-title {
     font-size: 12.5px;
     font-weight: 600;
-    color: #0f172a;
+    color: var(--color-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -260,8 +260,8 @@
     line-height: 1;
     padding: 2px 5px;
     border-radius: 4px;
-    color: var(--port-color, #64748b);
-    background: color-mix(in srgb, var(--port-color, #64748b) 14%, transparent);
+    color: var(--port-color, var(--color-text-muted));
+    background: color-mix(in srgb, var(--port-color, var(--color-text-muted)) 14%, transparent);
     text-transform: lowercase;
     flex-shrink: 0;
   }
@@ -276,10 +276,10 @@
   .value-input {
     width: 100%;
     padding: 6px 8px;
-    border: 1.5px solid #cbd5e1;
+    border: 1.5px solid var(--color-border);
     border-radius: 7px;
-    background: #f8fafc;
-    color: #0f172a;
+    background: var(--color-surface-muted);
+    color: var(--color-text);
     font-size: 13px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-weight: 600;
@@ -292,10 +292,10 @@
   }
 
   .value-input:focus {
-    border-color: var(--port-color, #06b6d4);
-    background: #ffffff;
+    border-color: var(--port-color, var(--port-float));
+    background: var(--color-surface);
     box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--port-color, #06b6d4) 18%, transparent);
+      color-mix(in srgb, var(--port-color, var(--port-float)) 18%, transparent);
   }
 
   /* --- Boolean Round Toggle Node --- */
@@ -316,9 +316,9 @@
     width: 72px;
     height: 72px;
     border-radius: 50%;
-    border: 2px solid #cbd5e1;
-    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-    color: #64748b;
+    border: 2px solid var(--color-border);
+    background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-sunken) 100%);
+    color: var(--color-text-muted);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -326,8 +326,8 @@
     gap: 4px;
     cursor: pointer;
     box-shadow:
-      0 3px 10px rgba(15, 23, 42, 0.08),
-      0 1px 2px rgba(15, 23, 42, 0.05);
+      0 3px 10px rgb(var(--ink-rgb) / 0.08),
+      0 1px 2px rgb(var(--ink-rgb) / 0.05);
     transition:
       transform 0.14s ease,
       border-color 0.15s ease,
@@ -338,7 +338,7 @@
 
   .bool-node:hover {
     transform: scale(1.04);
-    border-color: #94a3b8;
+    border-color: var(--color-border-hover);
   }
 
   .bool-node:active {
@@ -346,34 +346,34 @@
   }
 
   .bool-node.on {
-    border-color: #10b981;
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    color: #ffffff;
+    border-color: var(--color-success);
+    background: linear-gradient(135deg, var(--color-success) 0%, var(--color-success-strong) 100%);
+    color: var(--color-on-accent);
     box-shadow:
-      0 4px 14px rgba(16, 185, 129, 0.35),
-      0 1px 3px rgba(15, 23, 42, 0.08);
+      0 4px 14px rgb(var(--success-rgb) / 0.35),
+      0 1px 3px rgb(var(--ink-rgb) / 0.08);
   }
 
   .bool-node.selected {
-    border-color: #ff6d5a;
+    border-color: var(--color-accent);
     box-shadow:
-      0 0 0 3px rgba(255, 109, 90, 0.25),
-      0 6px 16px rgba(15, 23, 42, 0.12);
+      0 0 0 3px rgb(var(--accent-rgb) / 0.25),
+      0 6px 16px rgb(var(--ink-rgb) / 0.12);
   }
 
   .bool-indicator {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #cbd5e1;
+    background: var(--color-border);
     transition:
       background-color 0.15s ease,
       box-shadow 0.15s ease;
   }
 
   .bool-node.on .bool-indicator {
-    background: #ffffff;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+    background: var(--color-surface);
+    box-shadow: 0 0 8px rgb(var(--white-rgb) / 0.85);
   }
 
   .bool-value {
@@ -386,7 +386,7 @@
     margin-top: 6px;
     font-size: 11px;
     font-weight: 600;
-    color: #475569;
+    color: var(--color-text-secondary);
     white-space: nowrap;
   }
 
@@ -396,8 +396,8 @@
     width: 11px;
     height: 11px;
     border-radius: 50%;
-    background: #ffffff;
-    border: 2px solid var(--port-color, #64748b);
+    background: var(--color-surface);
+    border: 2px solid var(--port-color, var(--color-text-muted));
     transition:
       transform 0.12s ease,
       background-color 0.12s ease,
@@ -416,8 +416,8 @@
   .const-node :global(.svelte-flow__handle:hover),
   .bool-wrapper :global(.svelte-flow__handle:hover) {
     transform: translateY(-50%) scale(1.25);
-    background: var(--port-color, #ff6d5a);
+    background: var(--port-color, var(--color-accent));
     box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--port-color, #ff6d5a) 25%, transparent);
+      color-mix(in srgb, var(--port-color, var(--color-accent)) 25%, transparent);
   }
 </style>

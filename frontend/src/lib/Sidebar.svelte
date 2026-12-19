@@ -6,6 +6,25 @@
   let loading = $state(true);
   let error = $state<string | null>(null);
   let isOpen = $state(false);
+  let selectedCategory = $state("All");
+
+  const CurrentCategory = "All";
+  const UNCATEGORIZED = "Uncategorized";
+
+  function categoryOf(node: NodeDefinition): string {
+    return node.category?.trim() || UNCATEGORIZED;
+  }
+
+  let categories = $derived([
+    CurrentCategory,
+    ...Array.from(new Set(paletteNodes.map(categoryOf))).sort(),
+  ]);
+
+  let filteredNodes = $derived(
+    selectedCategory === CurrentCategory
+      ? paletteNodes
+      : paletteNodes.filter((node) => categoryOf(node) === selectedCategory),
+  );
 
   async function loadNodes() {
     loading = true;
@@ -80,8 +99,26 @@
       <button type="button" onclick={loadNodes}>Retry</button>
     </div>
   {:else}
+    <div class="category-bar" role="tablist" aria-label="Node categories">
+      {#each categories as category (category)}
+        <button
+          type="button"
+          role="tab"
+          class="category-chip"
+          class:active={selectedCategory === category}
+          aria-selected={selectedCategory === category}
+          onclick={() => (selectedCategory = category)}
+        >
+          {category}
+        </button>
+      {/each}
+    </div>
+
     <div class="node-list">
-      {#each paletteNodes as node (node.type)}
+      {#if filteredNodes.length === 0}
+        <p class="status">No nodes in this category.</p>
+      {/if}
+      {#each filteredNodes as node (node.type)}
         <div
           class="dnd-node"
           role="button"
@@ -108,15 +145,15 @@
     width: 48px;
     height: 48px;
     padding: 0;
-    border: 2px solid #ffffff;
+    border: 2px solid var(--color-surface);
     border-radius: 50%;
-    background: linear-gradient(135deg, #ff6d5a 0%, #f04e3e 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-strong) 100%);
+    color: var(--color-on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 6px 20px rgba(240, 78, 62, 0.38);
+    box-shadow: 0 6px 20px rgb(var(--accent-strong-rgb) / 0.38);
     transform: translate(50%, -50%) scale(1);
     transition:
       transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
@@ -126,7 +163,7 @@
 
   .orb-toggle:hover {
     transform: translate(-14px, -50%) scale(1.18);
-    box-shadow: 0 10px 28px rgba(240, 78, 62, 0.5);
+    box-shadow: 0 10px 28px rgb(var(--accent-strong-rgb) / 0.5);
   }
 
   .orb-toggle:active {
@@ -156,10 +193,10 @@
     z-index: 20;
     width: 260px;
     height: 100vh;
-    background: rgba(255, 255, 255, 0.96);
+    background: rgb(var(--white-rgb) / 0.96);
     backdrop-filter: blur(10px);
-    border-left: 1px solid #e2e8f0;
-    box-shadow: -8px 0 28px rgba(15, 23, 42, 0.1);
+    border-left: 1px solid var(--color-border-subtle);
+    box-shadow: -8px 0 28px rgb(var(--ink-rgb) / 0.1);
     padding: 18px 16px;
     box-sizing: border-box;
     display: flex;
@@ -193,13 +230,13 @@
     margin: 0;
     font-size: 15px;
     font-weight: 600;
-    color: #0f172a;
+    color: var(--color-text);
   }
 
   .sidebar-header p {
     margin: 4px 0 0;
     font-size: 12px;
-    color: #64748b;
+    color: var(--color-text-muted);
   }
 
   .close-btn {
@@ -208,7 +245,7 @@
     border: none;
     border-radius: 6px;
     background: transparent;
-    color: #64748b;
+    color: var(--color-text-muted);
     font-size: 20px;
     line-height: 1;
     cursor: pointer;
@@ -221,22 +258,22 @@
   }
 
   .close-btn:hover {
-    background: #f1f5f9;
-    color: #0f172a;
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
   }
 
   .status {
     margin: 0;
     font-size: 13px;
-    color: #64748b;
+    color: var(--color-text-muted);
   }
 
   .error-box {
     padding: 10px 12px;
-    border: 1px solid #fecaca;
+    border: 1px solid var(--color-danger-border);
     border-radius: 8px;
-    background: #fef2f2;
-    color: #991b1b;
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
     font-size: 12px;
     display: flex;
     flex-direction: column;
@@ -250,12 +287,44 @@
   .error-box button {
     align-self: flex-start;
     padding: 4px 10px;
-    border: 1px solid #fca5a5;
+    border: 1px solid var(--color-danger-border-strong);
     border-radius: 6px;
-    background: #ffffff;
-    color: #991b1b;
+    background: var(--color-surface);
+    color: var(--color-danger);
     font-size: 12px;
     cursor: pointer;
+  }
+
+  .category-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .category-chip {
+    padding: 4px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .category-chip:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent-strong);
+  }
+
+  .category-chip.active {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-on-accent);
   }
 
   .node-list {
@@ -266,9 +335,9 @@
 
   .dnd-node {
     padding: 10px 12px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
-    background: #f8fafc;
+    background: var(--color-surface-muted);
     cursor: grab;
     display: flex;
     flex-direction: column;
@@ -280,9 +349,9 @@
   }
 
   .dnd-node:hover {
-    border-color: #3b82f6;
-    background: #eff6ff;
-    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.12);
+    border-color: var(--color-info);
+    background: var(--color-info-soft);
+    box-shadow: 0 2px 6px rgb(var(--info-rgb) / 0.12);
   }
 
   .dnd-node:active {
@@ -292,11 +361,11 @@
   .node-label {
     font-size: 13px;
     font-weight: 600;
-    color: #1e293b;
+    color: var(--color-text-strong);
   }
 
   .node-desc {
     font-size: 11px;
-    color: #64748b;
+    color: var(--color-text-muted);
   }
 </style>

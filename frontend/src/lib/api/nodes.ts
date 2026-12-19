@@ -14,6 +14,7 @@ export interface PortDefinition {
 
 export interface NodeDefinition extends Record<string, unknown> {
   id: string;
+  category: string;
   name: string;
   type: string;
   render_mode: render_mode;

@@ -15,12 +15,12 @@
   let outputs = $derived(data.ports.filter((p) => p.direction === "Output"));
 
   const portColors: Record<PortType, string> = {
-    int: "#3b82f6",
-    float: "#06b6d4",
-    string: "#10b981",
-    bool: "#f59e0b",
-    list: "#8b5cf6",
-    dict: "#ec4899",
+    int: "var(--port-int)",
+    float: "var(--port-float)",
+    string: "var(--port-string)",
+    bool: "var(--port-bool)",
+    list: "var(--port-list)",
+    dict: "var(--port-dict)",
   };
 
   function handleCenterClick(event: MouseEvent) {
@@ -30,7 +30,7 @@
   }
 
   function getPortColor(type: PortType): string {
-    return portColors[type] ?? "#64748b";
+    return portColors[type] ?? "var(--color-text-muted)";
   }
 
   function getBadgeSymbol(type: string): string {
@@ -105,13 +105,13 @@
 <style>
   .n8n-node {
     min-width: 220px;
-    background: #ffffff;
-    color: #1e293b;
-    border: 1.5px solid #cbd5e1;
+    background: var(--color-surface);
+    color: var(--color-text-strong);
+    border: 1.5px solid var(--color-border);
     border-radius: 12px;
     box-shadow:
-      0 2px 6px rgba(15, 23, 42, 0.06),
-      0 1px 2px rgba(15, 23, 42, 0.04);
+      0 2px 6px rgb(var(--ink-rgb) / 0.06),
+      0 1px 2px rgb(var(--ink-rgb) / 0.04);
     font-family:
       system-ui,
       -apple-system,
@@ -125,17 +125,17 @@
   }
 
   .n8n-node:hover {
-    border-color: #94a3b8;
+    border-color: var(--color-border-hover);
     box-shadow:
-      0 6px 16px rgba(15, 23, 42, 0.1),
-      0 2px 4px rgba(15, 23, 42, 0.06);
+      0 6px 16px rgb(var(--ink-rgb) / 0.1),
+      0 2px 4px rgb(var(--ink-rgb) / 0.06);
   }
 
   .n8n-node.selected {
-    border-color: #ff6d5a;
+    border-color: var(--color-accent);
     box-shadow:
-      0 0 0 3px rgba(255, 109, 90, 0.22),
-      0 8px 20px rgba(15, 23, 42, 0.12);
+      0 0 0 3px rgb(var(--accent-rgb) / 0.22),
+      0 8px 20px rgb(var(--ink-rgb) / 0.12);
   }
 
   .node-header {
@@ -143,8 +143,8 @@
     align-items: center;
     gap: 10px;
     padding: 10px 12px;
-    border-bottom: 1px solid #f1f5f9;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border-bottom: 1px solid var(--color-surface-sunken);
+    background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
     border-radius: 10px 10px 0 0;
   }
 
@@ -152,15 +152,15 @@
     width: 32px;
     height: 32px;
     border-radius: 8px;
-    background: linear-gradient(135deg, #ff6d5a 0%, #f04e3e 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-strong) 100%);
+    color: var(--color-on-accent);
     font-size: 16px;
     font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 2px 4px rgba(240, 78, 62, 0.25);
+    box-shadow: 0 2px 4px rgb(var(--accent-strong-rgb) / 0.25);
   }
 
   .node-title-group {
@@ -172,7 +172,7 @@
   .node-title {
     font-size: 13px;
     font-weight: 600;
-    color: #0f172a;
+    color: var(--color-text);
     line-height: 1.25;
     white-space: nowrap;
     overflow: hidden;
@@ -182,7 +182,7 @@
   .node-subtitle {
     font-size: 10.5px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: #64748b;
+    color: var(--color-text-muted);
     line-height: 1.3;
   }
 
@@ -220,7 +220,7 @@
 
   .port-name {
     font-weight: 500;
-    color: #334155;
+    color: var(--color-text-body);
   }
 
   .port-badge {
@@ -229,8 +229,8 @@
     line-height: 1;
     padding: 2px 5px;
     border-radius: 4px;
-    color: var(--port-color, #64748b);
-    background: color-mix(in srgb, var(--port-color, #64748b) 12%, transparent);
+    color: var(--port-color, var(--color-text-muted));
+    background: color-mix(in srgb, var(--port-color, var(--color-text-muted)) 12%, transparent);
     text-transform: lowercase;
   }
 
@@ -238,8 +238,8 @@
     width: 11px;
     height: 11px;
     border-radius: 50%;
-    background: #ffffff;
-    border: 2px solid var(--port-color, #64748b);
+    background: var(--color-surface);
+    border: 2px solid var(--port-color, var(--color-text-muted));
     transition:
       transform 0.12s ease,
       background-color 0.12s ease,
@@ -256,8 +256,8 @@
 
   .n8n-node :global(.svelte-flow__handle:hover) {
     transform: translateY(-50%) scale(1.25);
-    background: var(--port-color, #ff6d5a);
+    background: var(--port-color, var(--color-accent));
     box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--port-color, #ff6d5a) 25%, transparent);
+      color-mix(in srgb, var(--port-color, var(--color-accent)) 25%, transparent);
   }
 </style>

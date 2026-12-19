@@ -7,11 +7,15 @@ from GraphSystem.PortTypes import PortDirection
 from graphlib import CycleError, TopologicalSorter
 from GraphSystem import (
     AddNode,
+    AgentNode,
     ConstantBoolNode,
     ConstantFloatNode,
     ConstantIntNode,
+    ConstantStringNode,
     Node,
     OutputIntNode,
+    OutputStringNode,
+    XmlFileUploadNode,
 )
 
 NODE_REGISTRY: dict[str, type[Node]] = {
@@ -19,7 +23,11 @@ NODE_REGISTRY: dict[str, type[Node]] = {
     "constant_float": ConstantFloatNode,
     "constant_int": ConstantIntNode,
     "constant_bool": ConstantBoolNode,
+    "constant_string": ConstantStringNode,
+    "file_upload_xml": XmlFileUploadNode,
+    "ai_agent": AgentNode,
     "output_int": OutputIntNode,
+    "output_string": OutputStringNode,
 }
 
 app = FastAPI(title="FoxGraph Backend")
@@ -71,7 +79,10 @@ async def run_graph(raw_nodes: list[dict[str, Any]]):
                     for downStreamPort in parsed_nodes[dependecy].ports:
                         if downStreamPort.name == "result": 
                             port.value = downStreamPort.value
-        node.execute()
+        if hasattr(node, "execute_async"):
+            await node.execute_async()
+        else:
+            node.execute()
 
     return parsed_nodes
 

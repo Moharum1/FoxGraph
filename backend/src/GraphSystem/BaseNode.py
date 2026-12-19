@@ -33,7 +33,7 @@ class Node(BaseModel, ABC):
         return cls().model_dump(mode="json")
 
     @abstractmethod
-    def execute(self) -> Any:
+    async def execute(self) -> Any:
         """
         Execute the node's logic.
         """

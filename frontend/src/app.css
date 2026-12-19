@@ -1,3 +1,61 @@
+:root {
+  /* Surfaces */
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-surface-sunken: #f1f5f9;
+  --color-on-accent: #ffffff;
+
+  /* Borders */
+  --color-border: #cbd5e1;
+  --color-border-subtle: #e2e8f0;
+  --color-border-hover: #94a3b8;
+
+  /* Text */
+  --color-text: #0f172a;
+  --color-text-strong: #1e293b;
+  --color-text-body: #334155;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+
+  /* Brand accent (selection, orb, active chip) */
+  --color-accent: #ff6d5a;
+  --color-accent-strong: #f04e3e;
+
+  /* Run button */
+  --color-run: #22c55e;
+  --color-run-strong: #16a34a;
+
+  /* Status */
+  --color-success: #10b981;
+  --color-success-strong: #059669;
+  --color-info: #3b82f6;
+  --color-info-soft: #eff6ff;
+  --color-danger: #991b1b;
+  --color-danger-bg: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-danger-border-strong: #fca5a5;
+
+  /* Canvas */
+  --color-canvas-dot: #aaaaaa;
+
+  /* Port type colors (shared by handles, badges and node icons) */
+  --port-int: #3b82f6;
+  --port-float: #06b6d4;
+  --port-string: #10b981;
+  --port-bool: #f59e0b;
+  --port-list: #8b5cf6;
+  --port-dict: #ec4899;
+
+  /* RGB triplets, for translucent shadows/rings: rgb(var(--x-rgb) / 0.2) */
+  --white-rgb: 255 255 255;
+  --ink-rgb: 15 23 42;
+  --accent-rgb: 255 109 90;
+  --accent-strong-rgb: 240 78 62;
+  --run-rgb: 22 163 74;
+  --success-rgb: 16 185 129;
+  --info-rgb: 59 130 246;
+}
+
 html,
 body,
 #app {

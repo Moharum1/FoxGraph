@@ -17,12 +17,12 @@
   const onNodeClick = getNodeClickHandler();
 
   const portColors: Record<PortType, string> = {
-    int: "#3b82f6",
-    float: "#06b6d4",
-    string: "#10b981",
-    bool: "#f59e0b",
-    list: "#8b5cf6",
-    dict: "#ec4899",
+    int: "var(--port-int)",
+    float: "var(--port-float)",
+    string: "var(--port-string)",
+    bool: "var(--port-bool)",
+    list: "var(--port-list)",
+    dict: "var(--port-dict)",
   };
 
   let inputPort = $derived(
@@ -30,14 +30,17 @@
   );
 
   let portColor = $derived(
-    inputPort ? (portColors[inputPort.type] ?? "#64748b") : "#64748b",
+    inputPort ? (portColors[inputPort.type] ?? "var(--color-text-muted)") : "var(--color-text-muted)",
   );
 
-  let displayValue = $derived(
-    inputPort?.value === null || inputPort?.value === undefined
-      ? "—"
-      : String(inputPort.value),
+  let isString = $derived(inputPort?.type === "string");
+  let isEmpty = $derived(
+    inputPort?.value === null ||
+      inputPort?.value === undefined ||
+      (isString && inputPort.value === ""),
   );
+
+  let displayValue = $derived(isEmpty ? "—" : String(inputPort?.value));
 
   function handleNodeClick(event: MouseEvent) {
     const target = event.target as HTMLElement | null;
@@ -70,9 +73,13 @@
         id={`in:${inputPort.name}`}
         style={`--port-color: ${portColor};`}
       />
-      <div class="value-display" class:empty={inputPort.value === null || inputPort.value === undefined}>
-        {displayValue}
-      </div>
+      {#if isString && !isEmpty}
+        <pre class="value-preview nodrag nopan">{displayValue}</pre>
+      {:else}
+        <div class="value-display" class:empty={isEmpty}>
+          {displayValue}
+        </div>
+      {/if}
     </div>
   </div>
 {/if}
@@ -80,13 +87,13 @@
 <style>
   .output-node {
     min-width: 190px;
-    background: #ffffff;
-    color: #1e293b;
-    border: 1.5px solid #cbd5e1;
+    background: var(--color-surface);
+    color: var(--color-text-strong);
+    border: 1.5px solid var(--color-border);
     border-radius: 12px;
     box-shadow:
-      0 2px 6px rgba(15, 23, 42, 0.06),
-      0 1px 2px rgba(15, 23, 42, 0.04);
+      0 2px 6px rgb(var(--ink-rgb) / 0.06),
+      0 1px 2px rgb(var(--ink-rgb) / 0.04);
     font-family:
       system-ui,
       -apple-system,
@@ -99,17 +106,17 @@
   }
 
   .output-node:hover {
-    border-color: #94a3b8;
+    border-color: var(--color-border-hover);
     box-shadow:
-      0 6px 16px rgba(15, 23, 42, 0.1),
-      0 2px 4px rgba(15, 23, 42, 0.06);
+      0 6px 16px rgb(var(--ink-rgb) / 0.1),
+      0 2px 4px rgb(var(--ink-rgb) / 0.06);
   }
 
   .output-node.selected {
-    border-color: #ff6d5a;
+    border-color: var(--color-accent);
     box-shadow:
-      0 0 0 3px rgba(255, 109, 90, 0.22),
-      0 8px 20px rgba(15, 23, 42, 0.12);
+      0 0 0 3px rgb(var(--accent-rgb) / 0.22),
+      0 8px 20px rgb(var(--ink-rgb) / 0.12);
   }
 
   .node-header {
@@ -117,8 +124,8 @@
     align-items: center;
     gap: 10px;
     padding: 8px 12px;
-    border-bottom: 1px solid #f1f5f9;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border-bottom: 1px solid var(--color-surface-sunken);
+    background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
     border-radius: 10px 10px 0 0;
   }
 
@@ -126,8 +133,8 @@
     width: 28px;
     height: 28px;
     border-radius: 8px;
-    background: var(--port-color, #3b82f6);
-    color: #ffffff;
+    background: var(--port-color, var(--color-info));
+    color: var(--color-on-accent);
     font-size: 14px;
     font-weight: 700;
     display: flex;
@@ -148,7 +155,7 @@
   .node-title {
     font-size: 12.5px;
     font-weight: 600;
-    color: #0f172a;
+    color: var(--color-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -160,8 +167,8 @@
     line-height: 1;
     padding: 2px 5px;
     border-radius: 4px;
-    color: var(--port-color, #3b82f6);
-    background: color-mix(in srgb, var(--port-color, #3b82f6) 14%, transparent);
+    color: var(--port-color, var(--color-info));
+    background: color-mix(in srgb, var(--port-color, var(--color-info)) 14%, transparent);
     text-transform: lowercase;
     flex-shrink: 0;
   }
@@ -176,10 +183,10 @@
   .value-display {
     width: 100%;
     padding: 8px 10px;
-    border: 1.5px solid #e2e8f0;
+    border: 1.5px solid var(--color-border-subtle);
     border-radius: 7px;
-    background: #f1f5f9;
-    color: #0f172a;
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
     font-size: 16px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-weight: 700;
@@ -193,16 +200,37 @@
   }
 
   .value-display.empty {
-    color: #94a3b8;
+    color: var(--color-border-hover);
     font-weight: 500;
+  }
+
+  .value-preview {
+    width: 100%;
+    max-width: 280px;
+    max-height: 180px;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1.5px solid var(--color-border-subtle);
+    border-radius: 7px;
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow: auto;
+    box-sizing: border-box;
+    user-select: text;
+    text-align: left;
   }
 
   .output-node :global(.svelte-flow__handle) {
     width: 11px;
     height: 11px;
     border-radius: 50%;
-    background: #ffffff;
-    border: 2px solid var(--port-color, #3b82f6);
+    background: var(--color-surface);
+    border: 2px solid var(--port-color, var(--color-info));
     transition:
       transform 0.12s ease,
       background-color 0.12s ease,
@@ -215,8 +243,8 @@
 
   .output-node :global(.svelte-flow__handle:hover) {
     transform: translateY(-50%) scale(1.25);
-    background: var(--port-color, #ff6d5a);
+    background: var(--port-color, var(--color-accent));
     box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--port-color, #ff6d5a) 25%, transparent);
+      color-mix(in srgb, var(--port-color, var(--color-accent)) 25%, transparent);
   }
 </style>
