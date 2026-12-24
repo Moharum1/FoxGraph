@@ -18,6 +18,7 @@
   import AgentNode from "./nodes/AgentNode.svelte";
   import ToExcelNode from "./nodes/ToExcelNode.svelte";
   import QueryNode from "./nodes/QueryNode.svelte";
+  import BulkReplaceNode from "./nodes/BulkReplaceNode.svelte";
 
   const nodeTypes: NodeTypes = {
     BaseNode,
@@ -26,6 +27,7 @@
     hmi_file_upload: HMIFileUploadNode,
     ai_agent: AgentNode,
     query_dict: QueryNode,
+    bulk_replace: BulkReplaceNode,
     to_excel: ToExcelNode,
   };
 

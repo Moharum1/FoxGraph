@@ -2,6 +2,7 @@ from GraphSystem.BaseNode import Node, Port, PortTypes, PortDirection, RenderMod
 from GraphSystem.Test import (
     AddNode,
     AgentNode,
+    BulkReplaceNode,
     ConstantBoolNode,
     ConstantFloatNode,
     ConstantIntNode,

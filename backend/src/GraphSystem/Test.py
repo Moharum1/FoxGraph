@@ -1,6 +1,8 @@
 import base64
+import copy
 import io
 import json
+import re
 from typing import Any
 import pandas as pd
 from pydantic import Field
@@ -250,6 +252,11 @@ class QueryNode(Node):
         custom_props = item.get("customProperties", {})
         prop_items = custom_props.items() if isinstance(custom_props, dict) else []
 
+        def _prop_val_str(v: Any) -> str:
+            if isinstance(v, dict):
+                return str(v.get("value", ""))
+            return str(v)
+
         if field == "name":
             return self._matches_op(name, op, target)
         if field == "parent":
@@ -257,11 +264,11 @@ class QueryNode(Node):
         if field == "customPropertyName":
             return any(self._matches_op(str(k), op, target) for k, _ in prop_items)
         if field == "customPropertyValue":
-            return any(self._matches_op(str(v), op, target) for _, v in prop_items)
+            return any(self._matches_op(_prop_val_str(v), op, target) for _, v in prop_items)
 
         # field == "any"
         combined = " ".join(
-            [name, parent, *(f"{k} {v}" for k, v in prop_items)]
+            [name, parent, *(f"{k} {_prop_val_str(v)}" for k, v in prop_items)]
         )
         return self._matches_op(combined, op, target)
 
@@ -286,4 +293,108 @@ class QueryNode(Node):
 
         self.ports[1].value = result
         self.match_count = len(result)
+        return result
+
+
+class BulkReplaceNode(Node):
+    category: str = "Data"
+    name: str = "Bulk Find & Replace"
+    type: str = "bulk_replace"
+    render_mode: RenderMode = RenderMode.CUSTOM
+    target_field: str = "all"  # "all" | "name" | "parent" | "customPropertyName" | "customPropertyValue" | "element"
+    case_sensitive: bool = True
+    rules: list[dict[str, str]] = Field(default_factory=list)
+    replace_count: int = 0
+    ports: list[Port] = Field(default_factory=lambda: [
+        Port(name="data", type=PortTypes.DICT, direction=PortDirection.INPUT, value={}),
+        Port(name="result", type=PortTypes.DICT, direction=PortDirection.OUTPUT, value={}),
+    ])
+
+    def _apply_rules(self, text: str, active_rules: list[dict[str, str]]) -> tuple[str, int]:
+        count = 0
+        out = text
+        for rule in active_rules:
+            find = rule.get("find", "")
+            replace = rule.get("replace", "")
+            if not find:
+                continue
+            if self.case_sensitive:
+                hits = out.count(find)
+                if hits:
+                    out = out.replace(find, replace)
+                    count += hits
+            else:
+                out, hits = re.subn(
+                    re.escape(find),
+                    lambda _: replace,
+                    out,
+                    flags=re.IGNORECASE,
+                )
+                count += hits
+        return out, count
+
+    async def execute(self) -> Any:
+        raw_data = self.ports[0].value
+
+        # May be changed later since DeepCopy is not good for performance
+        data: dict[str, Any] = copy.deepcopy(raw_data) if isinstance(raw_data, dict) else {}
+        active_rules = [r for r in self.rules if r.get("find", "")]
+
+        if not active_rules:
+            self.ports[1].value = data
+            self.replace_count = 0
+            return data
+
+        total = 0
+        field = self.target_field
+        result: dict[str, Any] = {}
+
+        for key, item in data.items():
+            if not isinstance(item, dict):
+                new_val = item
+                if isinstance(item, str) and field == "all":
+                    new_val, n = self._apply_rules(item, active_rules)
+                    total += n
+                result[key] = new_val
+                continue
+
+            new_key = key
+            if field in ("all", "name"):
+                new_key, n = self._apply_rules(key, active_rules)
+                total += n
+                if "name" in item and isinstance(item["name"], str):
+                    item["name"], n = self._apply_rules(item["name"], active_rules)
+                    total += n
+
+            if field in ("all", "parent") and "parent" in item and isinstance(item["parent"], str):
+                item["parent"], n = self._apply_rules(item["parent"], active_rules)
+                total += n
+
+            if field in ("all", "element") and "element" in item and isinstance(item["element"], str):
+                item["element"], n = self._apply_rules(item["element"], active_rules)
+                total += n
+
+            if isinstance(item.get("customProperties"), dict):
+                new_props: dict[str, Any] = {}
+                for pk, pv in item["customProperties"].items():
+                    npk = pk
+                    npv = pv
+                    if field in ("all", "customPropertyName") and isinstance(pk, str):
+                        npk, n = self._apply_rules(pk, active_rules)
+                        total += n
+                    if field in ("all", "customPropertyValue"):
+                        if isinstance(pv, dict) and isinstance(pv.get("value"), str):
+                            new_inner, n = self._apply_rules(pv["value"], active_rules)
+                            npv = {**pv, "value": new_inner}
+                            total += n
+                        elif isinstance(pv, str):
+                            npv, n = self._apply_rules(pv, active_rules)
+                            total += n
+                    new_props[npk] = npv
+                item["customProperties"] = new_props
+
+            result[new_key] = item
+
+        self.ports[1].value = result
+        self.replace_count = total
         return result

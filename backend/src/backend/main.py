@@ -10,6 +10,7 @@ from graphlib import CycleError, TopologicalSorter
 from GraphSystem import (
     AddNode,
     AgentNode,
+    BulkReplaceNode,
     ConstantBoolNode,
     ConstantFloatNode,
     ConstantIntNode,
@@ -33,6 +34,7 @@ NODE_REGISTRY: dict[str, type[Node]] = {
     "output_int": OutputIntNode,
     "output_string": OutputStringNode,
     "query_dict": QueryNode,
+    "bulk_replace": BulkReplaceNode,
     "to_excel": ToExcelNode,
 }
 
