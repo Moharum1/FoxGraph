@@ -18,6 +18,7 @@ from GraphSystem import (
     OutputIntNode,
     OutputStringNode,
     HMIFileUploadNode,
+    QueryNode,
     ToExcelNode,
 )
 
@@ -31,6 +32,7 @@ NODE_REGISTRY: dict[str, type[Node]] = {
     "ai_agent": AgentNode,
     "output_int": OutputIntNode,
     "output_string": OutputStringNode,
+    "query_dict": QueryNode,
     "to_excel": ToExcelNode,
 }
 

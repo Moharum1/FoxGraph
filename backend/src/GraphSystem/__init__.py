@@ -9,5 +9,6 @@ from GraphSystem.Test import (
     OutputIntNode,
     OutputStringNode,
     HMIFileUploadNode,
+    QueryNode,
     ToExcelNode,
 )

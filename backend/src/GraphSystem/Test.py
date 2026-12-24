@@ -205,3 +205,85 @@ class ToExcelNode(Node):
         self.file_base64 = base64.b64encode(buffer.read()).decode("ascii")
         self.row_count = len(df)
         return self.row_count
+
+
+class QueryNode(Node):
+    category: str = "Data"
+    name: str = "Query Dict"
+    type: str = "query_dict"
+    render_mode: RenderMode = RenderMode.CUSTOM
+    match_mode: str = "all"  # "all" (AND) | "any" (OR)
+    case_sensitive: bool = False
+    filters: list[dict[str, str]] = Field(default_factory=list)
+    match_count: int = 0
+    ports: list[Port] = Field(default_factory=lambda: [
+        Port(name="data", type=PortTypes.DICT, direction=PortDirection.INPUT, value={}),
+        Port(name="result", type=PortTypes.DICT, direction=PortDirection.OUTPUT, value={}),
+    ])
+
+    def _matches_op(self, candidate: str, op: str, target: str) -> bool:
+        if op == "exists":
+            return bool(candidate)
+        if not self.case_sensitive:
+            candidate = candidate.lower()
+            target = target.lower()
+        if op == "equals":
+            return candidate == target
+        if op == "startsWith":
+            return candidate.startswith(target)
+        if op == "endsWith":
+            return candidate.endswith(target)
+        if op == "notContains":
+            return target not in candidate
+        return target in candidate  # default: "contains"
+
+    def _matches_rule(self, key: str, item: Any, rule: dict[str, str]) -> bool:
+        field = rule.get("field", "any")
+        op = rule.get("operator", "contains")
+        target = rule.get("value", "")
+
+        if not isinstance(item, dict):
+            return self._matches_op(f"{key} {item}", op, target)
+
+        name = str(item.get("name", key))
+        parent = str(item.get("parent", ""))
+        custom_props = item.get("customProperties", {})
+        prop_items = custom_props.items() if isinstance(custom_props, dict) else []
+
+        if field == "name":
+            return self._matches_op(name, op, target)
+        if field == "parent":
+            return self._matches_op(parent, op, target)
+        if field == "customPropertyName":
+            return any(self._matches_op(str(k), op, target) for k, _ in prop_items)
+        if field == "customPropertyValue":
+            return any(self._matches_op(str(v), op, target) for _, v in prop_items)
+
+        # field == "any"
+        combined = " ".join(
+            [name, parent, *(f"{k} {v}" for k, v in prop_items)]
+        )
+        return self._matches_op(combined, op, target)
+
+    async def execute(self) -> Any:
+        raw_data = self.ports[0].value
+        data: dict[str, Any] = raw_data if isinstance(raw_data, dict) else {}
+
+        active_rules = [
+            r for r in self.filters
+            if r.get("operator") == "exists" or r.get("value", "") != ""
+        ]
+
+        if not active_rules:
+            result = dict(data)
+        else:
+            matcher = all if self.match_mode == "all" else any
+            result = {
+                k: v
+                for k, v in data.items()
+                if matcher(self._matches_rule(k, v, rule) for rule in active_rules)
+            }
+
+        self.ports[1].value = result
+        self.match_count = len(result)
+        return result

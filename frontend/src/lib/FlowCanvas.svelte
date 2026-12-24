@@ -17,6 +17,7 @@
   import HMIFileUploadNode from "./nodes/HMIFileUploadNode.svelte";
   import AgentNode from "./nodes/AgentNode.svelte";
   import ToExcelNode from "./nodes/ToExcelNode.svelte";
+  import QueryNode from "./nodes/QueryNode.svelte";
 
   const nodeTypes: NodeTypes = {
     BaseNode,
@@ -24,6 +25,7 @@
     OutputNode,
     hmi_file_upload: HMIFileUploadNode,
     ai_agent: AgentNode,
+    query_dict: QueryNode,
     to_excel: ToExcelNode,
   };
 
@@ -105,11 +107,11 @@
     };
   }
 
-  function dumpNodeJson(id: string, data: NodeDefinition) {
-    const payload = buildNodePayload(id, data);
-    console.log(JSON.stringify(payload, null, 2));
-    return payload;
-  }
+  // function dumpNodeJson(id: string, data: NodeDefinition) {
+  //   const payload = buildNodePayload(id, data);
+  //   console.log(JSON.stringify(payload, null, 2));
+  //   return payload;
+  // }
 
   function setNodeRunningClass(activeId: string | null) {
     nodes = nodes.map((n) => ({
@@ -144,8 +146,6 @@
       isRunning = false;
     }
   }
-
-  setNodeClickHandler(dumpNodeJson);
 
   function onDragOver(event: DragEvent) {
     event.preventDefault();
