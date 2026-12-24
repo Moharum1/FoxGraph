@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 from GraphSystem.PortTypes import PortDirection
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 from graphlib import CycleError, TopologicalSorter
 from GraphSystem import (
     AddNode,
@@ -51,7 +52,7 @@ async def nodes_info():
     return [cls.JsonSchema() for cls in NODE_REGISTRY.values()]
 
 
-@app.post("/api/v1/run")
+@app.post("/api/v1/run", response_class=EventSourceResponse)
 async def run_graph(raw_nodes: list[dict[str, Any]]):
     parsed_nodes: dict[str, Node] = {}
 
@@ -70,7 +71,7 @@ async def run_graph(raw_nodes: list[dict[str, Any]]):
     
     ordered_nodes = await _SortNodes(list(parsed_nodes.values()))
 
-    # Start Execution
+    # UPSTREAM DATA FLOW
     for node_id in ordered_nodes:
         node = parsed_nodes[node_id]
         for port in node.ports:
@@ -79,12 +80,22 @@ async def run_graph(raw_nodes: list[dict[str, Any]]):
                     for downStreamPort in parsed_nodes[dependecy].ports:
                         if downStreamPort.name == "result": 
                             port.value = downStreamPort.value
+
+        yield ServerSentEvent(
+            event="current_node_exec",
+            data=node_id
+        )
+        # EXECUTION
         if hasattr(node, "execute_async"):
             await node.execute_async()
         else:
             node.execute()
 
-    return parsed_nodes
+        # YIELD TO FRONTEND
+        yield ServerSentEvent(
+            event="execution_update",
+            data=node.model_dump(mode="json")
+        )
 
 async def _SortNodes(nodes: list[Node]) -> list[str]:
     ts: TopologicalSorter[str] = TopologicalSorter()

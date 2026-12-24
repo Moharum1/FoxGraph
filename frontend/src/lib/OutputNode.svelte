@@ -5,6 +5,8 @@
     type NodeProps,
     type Node,
   } from "@xyflow/svelte";
+  import { marked } from "marked";
+  import DOMPurify from "dompurify";
   import type { NodeDefinition, PortType } from "./api/nodes";
   import { getNodeClickHandler } from "./nodeContext";
 
@@ -42,6 +44,16 @@
 
   let displayValue = $derived(isEmpty ? "—" : String(inputPort?.value));
 
+  let renderedMarkdown = $derived.by(() => {
+    if (!isString || isEmpty) return "";
+    const rawHtml = marked.parse(displayValue, {
+      async: false,
+      breaks: true,
+      gfm: true,
+    });
+    return DOMPurify.sanitize(rawHtml);
+  });
+
   function handleNodeClick(event: MouseEvent) {
     const target = event.target as HTMLElement | null;
     if (target?.closest(".svelte-flow__handle")) return;
@@ -74,7 +86,9 @@
         style={`--port-color: ${portColor};`}
       />
       {#if isString && !isEmpty}
-        <pre class="value-preview nodrag nopan">{displayValue}</pre>
+        <div class="markdown-preview nodrag nopan">
+          {@html renderedMarkdown}
+        </div>
       {:else}
         <div class="value-display" class:empty={isEmpty}>
           {displayValue}
@@ -204,25 +218,123 @@
     font-weight: 500;
   }
 
-  .value-preview {
+  .markdown-preview {
     width: 100%;
-    max-width: 280px;
-    max-height: 180px;
+    max-width: 360px;
+    max-height: 280px;
     margin: 0;
-    padding: 8px 10px;
+    padding: 10px 12px;
     border: 1.5px solid var(--color-border-subtle);
     border-radius: 7px;
     background: var(--color-surface-sunken);
     color: var(--color-text);
-    font-size: 12px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    line-height: 1.45;
-    white-space: pre-wrap;
+    font-size: 12.5px;
+    font-family:
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+    line-height: 1.5;
     word-break: break-word;
     overflow: auto;
     box-sizing: border-box;
     user-select: text;
     text-align: left;
+  }
+
+  .markdown-preview :global(> :first-child) {
+    margin-top: 0;
+  }
+
+  .markdown-preview :global(> :last-child) {
+    margin-bottom: 0;
+  }
+
+  .markdown-preview :global(h1),
+  .markdown-preview :global(h2),
+  .markdown-preview :global(h3),
+  .markdown-preview :global(h4) {
+    margin: 0.7em 0 0.35em;
+    font-weight: 600;
+    color: var(--color-text);
+    line-height: 1.3;
+  }
+
+  .markdown-preview :global(h1) {
+    font-size: 1.25em;
+  }
+
+  .markdown-preview :global(h2) {
+    font-size: 1.12em;
+  }
+
+  .markdown-preview :global(h3) {
+    font-size: 1.03em;
+  }
+
+  .markdown-preview :global(p) {
+    margin: 0.4em 0;
+  }
+
+  .markdown-preview :global(ul),
+  .markdown-preview :global(ol) {
+    margin: 0.4em 0;
+    padding-left: 1.35em;
+  }
+
+  .markdown-preview :global(code) {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+  }
+
+  .markdown-preview :global(pre) {
+    margin: 0.5em 0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    overflow-x: auto;
+  }
+
+  .markdown-preview :global(pre code) {
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+
+  .markdown-preview :global(blockquote) {
+    margin: 0.5em 0;
+    padding: 2px 10px;
+    border-left: 3px solid var(--port-string);
+    color: var(--color-text-secondary);
+  }
+
+  .markdown-preview :global(a) {
+    color: var(--color-info);
+  }
+
+  .markdown-preview :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.5em 0;
+    font-size: 0.92em;
+  }
+
+  .markdown-preview :global(th),
+  .markdown-preview :global(td) {
+    padding: 4px 6px;
+    border: 1px solid var(--color-border);
+    text-align: left;
+  }
+
+  .markdown-preview :global(th) {
+    background: var(--color-surface);
+    font-weight: 600;
   }
 
   .output-node :global(.svelte-flow__handle) {

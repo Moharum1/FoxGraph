@@ -65,3 +65,43 @@ body,
   padding: 0;
   overflow: hidden;
 }
+
+@property --node-run-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes node-border-spin {
+  to {
+    --node-run-angle: 360deg;
+  }
+}
+
+.svelte-flow__node.node-running {
+  z-index: 20 !important;
+}
+
+.svelte-flow__node.node-running::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 15px;
+  padding: 3px;
+  background: conic-gradient(
+    from var(--node-run-angle),
+    transparent 0deg,
+    rgb(var(--success-rgb) / 0.15) 140deg,
+    var(--color-run) 280deg,
+    var(--color-success) 340deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(var(--color-surface) 0 0) content-box,
+    linear-gradient(var(--color-surface) 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: node-border-spin 1.1s linear infinite;
+  filter: drop-shadow(0 0 6px rgb(var(--run-rgb) / 0.45));
+}

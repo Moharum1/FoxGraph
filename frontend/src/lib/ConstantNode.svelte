@@ -71,14 +71,31 @@
     }
   }
 
+  let textareaEl: HTMLTextAreaElement | undefined = $state();
+
+  function autoResizeTextarea(el: HTMLTextAreaElement | undefined) {
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }
+
+  $effect(() => {
+    if (outputPort?.type === "string") {
+      // track value so externally updated strings also resize
+      void outputPort.value;
+      autoResizeTextarea(textareaEl);
+    }
+  });
+
   function onTextInput(event: Event) {
-    const raw = (event.currentTarget as HTMLInputElement).value;
-    setPortValue(raw);
+    const el = event.currentTarget as HTMLTextAreaElement;
+    autoResizeTextarea(el);
+    setPortValue(el.value);
   }
 
   function handleNodeClick(event: MouseEvent) {
     const target = event.target as HTMLElement | null;
-    if (target?.closest(".svelte-flow__handle, input")) return;
+    if (target?.closest(".svelte-flow__handle, input, textarea")) return;
     onNodeClick?.(id, data, event);
   }
 
@@ -156,13 +173,15 @@
           aria-label={data.name}
         />
       {:else}
-        <input
-          class="value-input nodrag nopan"
-          type="text"
+        <textarea
+          bind:this={textareaEl}
+          class="value-input value-textarea nodrag nopan"
+          rows="1"
           value={String(outputPort.value ?? "")}
           oninput={onTextInput}
+          onchange={onTextInput}
           aria-label={data.name}
-        />
+        ></textarea>
       {/if}
 
       <Handle
@@ -296,6 +315,17 @@
     background: var(--color-surface);
     box-shadow: 0 0 0 3px
       color-mix(in srgb, var(--port-color, var(--port-float)) 18%, transparent);
+  }
+
+  .value-textarea {
+    font-family: inherit;
+    font-weight: 400;
+    line-height: 1.45;
+    resize: none;
+    overflow: hidden;
+    min-height: 34px;
+    white-space: pre-wrap;
+    word-break: break-word;
   }
 
   /* --- Boolean Round Toggle Node --- */
