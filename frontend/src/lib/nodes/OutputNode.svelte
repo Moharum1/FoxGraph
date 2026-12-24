@@ -1,14 +1,9 @@
 <script lang="ts">
-  import {
-    Handle,
-    Position,
-    type NodeProps,
-    type Node,
-  } from "@xyflow/svelte";
+  import { Handle, Position, type NodeProps, type Node } from "@xyflow/svelte";
   import { marked } from "marked";
   import DOMPurify from "dompurify";
-  import type { NodeDefinition, PortType } from "./api/nodes";
-  import { getNodeClickHandler } from "./nodeContext";
+  import type { NodeDefinition, PortType } from "../api/nodes";
+  import { getNodeClickHandler } from "../nodeContext";
 
   let {
     id,
@@ -25,6 +20,7 @@
     bool: "var(--port-bool)",
     list: "var(--port-list)",
     dict: "var(--port-dict)",
+    xml: "var(--port-xml)",
   };
 
   let inputPort = $derived(
@@ -32,17 +28,28 @@
   );
 
   let portColor = $derived(
-    inputPort ? (portColors[inputPort.type] ?? "var(--color-text-muted)") : "var(--color-text-muted)",
+    inputPort
+      ? (portColors[inputPort.type] ?? "var(--color-text-muted)")
+      : "var(--color-text-muted)",
   );
 
-  let isString = $derived(inputPort?.type === "string");
+  let isObject = $derived(
+    typeof inputPort?.value === "object" && inputPort?.value !== null,
+  );
+  let isString = $derived(inputPort?.type === "string" || isObject);
   let isEmpty = $derived(
     inputPort?.value === null ||
       inputPort?.value === undefined ||
-      (isString && inputPort.value === ""),
+      (inputPort?.type === "string" && inputPort.value === ""),
   );
 
-  let displayValue = $derived(isEmpty ? "—" : String(inputPort?.value));
+  let displayValue = $derived(
+    isEmpty
+      ? "—"
+      : isObject
+        ? JSON.stringify(inputPort?.value, null, 2)
+        : String(inputPort?.value),
+  );
 
   let renderedMarkdown = $derived.by(() => {
     if (!isString || isEmpty) return "";
@@ -139,7 +146,11 @@
     gap: 10px;
     padding: 8px 12px;
     border-bottom: 1px solid var(--color-surface-sunken);
-    background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
+    background: linear-gradient(
+      180deg,
+      var(--color-surface) 0%,
+      var(--color-surface-muted) 100%
+    );
     border-radius: 10px 10px 0 0;
   }
 
@@ -182,7 +193,11 @@
     padding: 2px 5px;
     border-radius: 4px;
     color: var(--port-color, var(--color-info));
-    background: color-mix(in srgb, var(--port-color, var(--color-info)) 14%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--port-color, var(--color-info)) 14%,
+      transparent
+    );
     text-transform: lowercase;
     flex-shrink: 0;
   }
@@ -357,6 +372,10 @@
     transform: translateY(-50%) scale(1.25);
     background: var(--port-color, var(--color-accent));
     box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--port-color, var(--color-accent)) 25%, transparent);
+      color-mix(
+        in srgb,
+        var(--port-color, var(--color-accent)) 25%,
+        transparent
+      );
   }
 </style>

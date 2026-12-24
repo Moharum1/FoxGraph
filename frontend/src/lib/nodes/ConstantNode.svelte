@@ -6,8 +6,8 @@
     type NodeProps,
     type Node,
   } from "@xyflow/svelte";
-  import type { NodeDefinition, PortType } from "./api/nodes";
-  import { getNodeClickHandler } from "./nodeContext";
+  import type { NodeDefinition, PortType } from "../api/nodes";
+  import { getNodeClickHandler } from "../nodeContext";
 
   let {
     id,
@@ -25,6 +25,7 @@
     bool: "var(--port-bool)",
     list: "var(--port-list)",
     dict: "var(--port-dict)",
+    xml: "var(--port-xml)",
   };
 
   let outputPort = $derived(
@@ -32,7 +33,9 @@
   );
 
   let portColor = $derived(
-    outputPort ? (portColors[outputPort.type] ?? "var(--color-text-muted)") : "var(--color-text-muted)",
+    outputPort
+      ? (portColors[outputPort.type] ?? "var(--color-text-muted)")
+      : "var(--color-text-muted)",
   );
 
   function setPortValue(nextValue: unknown) {
@@ -180,8 +183,7 @@
           value={String(outputPort.value ?? "")}
           oninput={onTextInput}
           onchange={onTextInput}
-          aria-label={data.name}
-        ></textarea>
+          aria-label={data.name}></textarea>
       {/if}
 
       <Handle
@@ -236,7 +238,11 @@
     gap: 10px;
     padding: 8px 12px;
     border-bottom: 1px solid var(--color-surface-sunken);
-    background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
+    background: linear-gradient(
+      180deg,
+      var(--color-surface) 0%,
+      var(--color-surface-muted) 100%
+    );
     border-radius: 10px 10px 0 0;
   }
 
@@ -280,7 +286,11 @@
     padding: 2px 5px;
     border-radius: 4px;
     color: var(--port-color, var(--color-text-muted));
-    background: color-mix(in srgb, var(--port-color, var(--color-text-muted)) 14%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--port-color, var(--color-text-muted)) 14%,
+      transparent
+    );
     text-transform: lowercase;
     flex-shrink: 0;
   }
@@ -347,7 +357,11 @@
     height: 72px;
     border-radius: 50%;
     border: 2px solid var(--color-border);
-    background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-sunken) 100%);
+    background: linear-gradient(
+      180deg,
+      var(--color-surface) 0%,
+      var(--color-surface-sunken) 100%
+    );
     color: var(--color-text-muted);
     display: flex;
     flex-direction: column;
@@ -377,7 +391,11 @@
 
   .bool-node.on {
     border-color: var(--color-success);
-    background: linear-gradient(135deg, var(--color-success) 0%, var(--color-success-strong) 100%);
+    background: linear-gradient(
+      135deg,
+      var(--color-success) 0%,
+      var(--color-success-strong) 100%
+    );
     color: var(--color-on-accent);
     box-shadow:
       0 4px 14px rgb(var(--success-rgb) / 0.35),
@@ -448,6 +466,10 @@
     transform: translateY(-50%) scale(1.25);
     background: var(--port-color, var(--color-accent));
     box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--port-color, var(--color-accent)) 25%, transparent);
+      color-mix(
+        in srgb,
+        var(--port-color, var(--color-accent)) 25%,
+        transparent
+      );
   }
 </style>

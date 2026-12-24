@@ -6,8 +6,8 @@
     type NodeProps,
     type Node,
   } from "@xyflow/svelte";
-  import type { NodeDefinition } from "./api/nodes";
-  import { getNodeClickHandler } from "./nodeContext";
+  import type { NodeDefinition, PortType } from "../api/nodes";
+  import { getNodeClickHandler } from "../nodeContext";
 
   let {
     id,
@@ -18,20 +18,43 @@
   const { updateNodeData } = useSvelteFlow();
   const onNodeClick = getNodeClickHandler();
 
+  const portColors: Record<PortType, string> = {
+    int: "var(--port-int)",
+    float: "var(--port-float)",
+    string: "var(--port-string)",
+    bool: "var(--port-bool)",
+    list: "var(--port-list)",
+    dict: "var(--port-dict)",
+    xml: "var(--port-xml)",
+  };
+
   let fileInput: HTMLInputElement | undefined = $state();
   let errorMsg = $state<string | null>(null);
 
-  let outputPort = $derived(
-    data.ports.find((p) => p.direction === "Output") ?? data.ports[0],
+  let outputPorts = $derived(
+    data.ports.filter((p) => p.direction === "Output"),
   );
+
+  let xmlPort = $derived(outputPorts.find((p) => p.name === "xml"));
+  let symbolsPort = $derived(outputPorts.find((p) => p.name === "symbols"));
 
   let filename = $derived(
     typeof data.filename === "string" ? data.filename : "",
   );
 
-  let xmlPreview = $derived(
-    typeof outputPort?.value === "string" ? outputPort.value : "",
+  let xmlLength = $derived(
+    typeof xmlPort?.value === "string" ? xmlPort.value.length : 0,
   );
+
+  let symbolCount = $derived(
+    symbolsPort?.value && typeof symbolsPort.value === "object"
+      ? Object.keys(symbolsPort.value as Record<string, unknown>).length
+      : 0,
+  );
+
+  function getPortColor(type: PortType): string {
+    return portColors[type] ?? "var(--color-text-muted)";
+  }
 
   function isXmlFile(file: File): boolean {
     const lowerName = file.name.toLowerCase();
@@ -53,16 +76,19 @@
     const reader = new FileReader();
     reader.onload = () => {
       const content = typeof reader.result === "string" ? reader.result : "";
-      const portName = outputPort?.name ?? "result";
       updateNodeData(id, (node) => {
         const current = node.data as NodeDefinition;
         return {
           filename: file.name,
-          ports: current.ports.map((port) =>
-            port.name === portName && port.direction === "Output"
-              ? { ...port, value: content }
-              : port,
-          ),
+          ports: current.ports.map((port) => {
+            if (port.direction === "Output" && port.name === "xml") {
+              return { ...port, value: content };
+            }
+            if (port.direction === "Output" && port.name === "symbols") {
+              return { ...port, value: {} };
+            }
+            return port;
+          }),
         };
       });
     };
@@ -92,16 +118,19 @@
 
   function clearFile() {
     errorMsg = null;
-    const portName = outputPort?.name ?? "result";
     updateNodeData(id, (node) => {
       const current = node.data as NodeDefinition;
       return {
         filename: "",
-        ports: current.ports.map((port) =>
-          port.name === portName && port.direction === "Output"
-            ? { ...port, value: "" }
-            : port,
-        ),
+        ports: current.ports.map((port) => {
+          if (port.direction === "Output" && port.name === "xml") {
+            return { ...port, value: "" };
+          }
+          if (port.direction === "Output" && port.name === "symbols") {
+            return { ...port, value: {} };
+          }
+          return port;
+        }),
       };
     });
   }
@@ -113,70 +142,80 @@
   }
 </script>
 
-{#if outputPort}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="upload-node"
-    class:selected
-    style="--port-color: var(--port-string);"
-    onclick={handleNodeClick}
-  >
-    <div class="node-header">
-      <div class="node-icon" aria-hidden="true">XML</div>
-      <div class="node-title-group">
-        <div class="node-title">{data.name}</div>
-        <span class="port-badge">{outputPort.type}</span>
-      </div>
-    </div>
-
-    <div class="node-body" ondragover={(e) => e.preventDefault()} ondrop={onDropFile}>
-      <input
-        bind:this={fileInput}
-        type="file"
-        accept=".xml,text/xml,application/xml"
-        class="hidden-input"
-        onchange={onFileChange}
-      />
-
-      {#if filename}
-        <div class="file-chip nodrag nopan">
-          <span class="file-name" title={filename}>{filename}</span>
-          <button
-            type="button"
-            class="clear-btn"
-            onclick={clearFile}
-            aria-label="Remove uploaded file"
-          >
-            ×
-          </button>
-        </div>
-        <div class="file-meta">
-          {xmlPreview.length} chars loaded
-        </div>
-      {:else}
-        <button
-          type="button"
-          class="upload-btn nodrag nopan"
-          onclick={() => fileInput?.click()}
-        >
-          Choose .xml file
-        </button>
-      {/if}
-
-      {#if errorMsg}
-        <p class="error-text">{errorMsg}</p>
-      {/if}
-
-      <Handle
-        type="source"
-        position={Position.Right}
-        id={`out:${outputPort.name}`}
-        style="--port-color: var(--port-string);"
-      />
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="upload-node" class:selected onclick={handleNodeClick}>
+  <div class="node-header">
+    <div class="node-icon" aria-hidden="true">XML</div>
+    <div class="node-title-group">
+      <div class="node-title">{data.name}</div>
+      <div class="node-subtitle">{data.type}</div>
     </div>
   </div>
-{/if}
+
+  <div
+    class="upload-section"
+    ondragover={(e) => e.preventDefault()}
+    ondrop={onDropFile}
+  >
+    <input
+      bind:this={fileInput}
+      type="file"
+      accept=".xml,text/xml,application/xml"
+      class="hidden-input"
+      onchange={onFileChange}
+    />
+
+    {#if filename}
+      <div class="file-chip nodrag nopan">
+        <span class="file-name" title={filename}>{filename}</span>
+        <button
+          type="button"
+          class="clear-btn"
+          onclick={clearFile}
+          aria-label="Remove uploaded file"
+        >
+          ×
+        </button>
+      </div>
+      <div class="file-meta">
+        {xmlLength} chars · {symbolCount} symbols
+      </div>
+    {:else}
+      <button
+        type="button"
+        class="upload-btn nodrag nopan"
+        onclick={() => fileInput?.click()}
+      >
+        Choose .xml file
+      </button>
+    {/if}
+
+    {#if errorMsg}
+      <p class="error-text">{errorMsg}</p>
+    {/if}
+  </div>
+
+  <div class="ports-section">
+    {#each outputPorts as port (port.name)}
+      <div class="port-row right">
+        <span
+          class="port-badge"
+          style={`--port-color: ${getPortColor(port.type)};`}
+        >
+          {port.type}
+        </span>
+        <span class="port-name">{port.name}</span>
+        <Handle
+          type="source"
+          position={Position.Right}
+          id={`out:${port.name}`}
+          style={`--port-color: ${getPortColor(port.type)};`}
+        />
+      </div>
+    {/each}
+  </div>
+</div>
 
 <style>
   .upload-node {
@@ -231,7 +270,7 @@
     width: 32px;
     height: 28px;
     border-radius: 8px;
-    background: var(--port-string);
+    background: var(--port-xml);
     color: var(--color-on-accent);
     font-size: 10px;
     font-weight: 700;
@@ -244,10 +283,7 @@
 
   .node-title-group {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex: 1;
+    flex-direction: column;
     min-width: 0;
   }
 
@@ -260,21 +296,16 @@
     text-overflow: ellipsis;
   }
 
-  .port-badge {
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 1;
-    padding: 2px 5px;
-    border-radius: 4px;
-    color: var(--port-color, var(--port-string));
-    background: color-mix(in srgb, var(--port-color, var(--port-string)) 14%, transparent);
-    text-transform: lowercase;
-    flex-shrink: 0;
+  .node-subtitle {
+    font-size: 10.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--color-text-muted);
+    line-height: 1.3;
   }
 
-  .node-body {
-    position: relative;
+  .upload-section {
     padding: 10px 12px;
+    border-bottom: 1px solid var(--color-surface-sunken);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -301,7 +332,7 @@
   }
 
   .upload-btn:hover {
-    border-color: var(--port-string);
+    border-color: var(--port-xml);
     color: var(--color-text);
     background: var(--color-surface);
   }
@@ -357,12 +388,49 @@
     color: var(--color-danger);
   }
 
+  .ports-section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 0 10px;
+  }
+
+  .port-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+    padding: 2px 12px;
+    font-size: 12px;
+  }
+
+  .port-row.right {
+    justify-content: flex-end;
+  }
+
+  .port-name {
+    font-weight: 500;
+    color: var(--color-text-body);
+  }
+
+  .port-badge {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 4px;
+    color: var(--port-color, var(--port-xml));
+    background: color-mix(in srgb, var(--port-color, var(--port-xml)) 12%, transparent);
+    text-transform: lowercase;
+  }
+
   .upload-node :global(.svelte-flow__handle) {
     width: 11px;
     height: 11px;
     border-radius: 50%;
     background: var(--color-surface);
-    border: 2px solid var(--port-color, var(--port-string));
+    border: 2px solid var(--port-color, var(--port-xml));
     transition:
       transform 0.12s ease,
       background-color 0.12s ease,

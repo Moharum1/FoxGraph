@@ -6,8 +6,8 @@
     type NodeProps,
     type Node,
   } from "@xyflow/svelte";
-  import type { NodeDefinition, PortType } from "./api/nodes";
-  import { getNodeClickHandler } from "./nodeContext";
+  import type { NodeDefinition, PortType } from "../api/nodes";
+  import { getNodeClickHandler } from "../nodeContext";
 
   let {
     id,
@@ -25,6 +25,7 @@
     bool: "var(--port-bool)",
     list: "var(--port-list)",
     dict: "var(--port-dict)",
+    xml: "var(--port-xml)",
   };
 
   let inputs = $derived(data.ports.filter((p) => p.direction === "Input"));
@@ -42,8 +43,13 @@
     typeof data.system_prompt === "string" ? data.system_prompt : "",
   );
 
-  function updateField(field: "agent_name" | "model" | "system_prompt", event: Event) {
-    const value = (event.currentTarget as HTMLInputElement | HTMLTextAreaElement).value;
+  function updateField(
+    field: "agent_name" | "model" | "system_prompt",
+    event: Event,
+  ) {
+    const value = (
+      event.currentTarget as HTMLInputElement | HTMLTextAreaElement
+    ).value;
     updateNodeData(id, { [field]: value });
   }
 
@@ -53,7 +59,8 @@
 
   function handleNodeClick(event: MouseEvent) {
     const target = event.target as HTMLElement | null;
-    if (target?.closest(".svelte-flow__handle, input, textarea, select")) return;
+    if (target?.closest(".svelte-flow__handle, input, textarea, select"))
+      return;
     onNodeClick?.(id, data, event);
   }
 </script>
@@ -99,8 +106,7 @@
         rows="3"
         value={systemPrompt}
         oninput={(e) => updateField("system_prompt", e)}
-        placeholder="Describe what this agent should do..."
-      ></textarea>
+        placeholder="Describe what this agent should do..."></textarea>
     </label>
   </div>
 
@@ -328,7 +334,11 @@
     padding: 2px 5px;
     border-radius: 4px;
     color: var(--port-color, var(--color-text-muted));
-    background: color-mix(in srgb, var(--port-color, var(--color-text-muted)) 12%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--port-color, var(--color-text-muted)) 12%,
+      transparent
+    );
     text-transform: lowercase;
   }
 
@@ -356,6 +366,10 @@
     transform: translateY(-50%) scale(1.25);
     background: var(--port-color, var(--color-accent));
     box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--port-color, var(--color-accent)) 25%, transparent);
+      color-mix(
+        in srgb,
+        var(--port-color, var(--color-accent)) 25%,
+        transparent
+      );
   }
 </style>

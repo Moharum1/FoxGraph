@@ -10,6 +10,7 @@ class PortTypes(str, Enum):
     BOOL = "bool"
     LIST = "list"
     DICT = "dict"
+    XML = "xml"
 
 class PortDirection(str, Enum):
     """

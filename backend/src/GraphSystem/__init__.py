@@ -8,5 +8,6 @@ from GraphSystem.Test import (
     ConstantStringNode,
     OutputIntNode,
     OutputStringNode,
-    XmlFileUploadNode,
+    HMIFileUploadNode,
+    ToExcelNode,
 )

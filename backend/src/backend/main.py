@@ -1,3 +1,4 @@
+import inspect
 from typing import Any
 import uvicorn
 from fastapi import FastAPI, HTTPException
@@ -16,7 +17,8 @@ from GraphSystem import (
     Node,
     OutputIntNode,
     OutputStringNode,
-    XmlFileUploadNode,
+    HMIFileUploadNode,
+    ToExcelNode,
 )
 
 NODE_REGISTRY: dict[str, type[Node]] = {
@@ -25,10 +27,11 @@ NODE_REGISTRY: dict[str, type[Node]] = {
     "constant_int": ConstantIntNode,
     "constant_bool": ConstantBoolNode,
     "constant_string": ConstantStringNode,
-    "file_upload_xml": XmlFileUploadNode,
+    "hmi_file_upload": HMIFileUploadNode,
     "ai_agent": AgentNode,
     "output_int": OutputIntNode,
     "output_string": OutputStringNode,
+    "to_excel": ToExcelNode,
 }
 
 app = FastAPI(title="FoxGraph Backend")
@@ -68,7 +71,7 @@ async def run_graph(raw_nodes: list[dict[str, Any]]):
             parsed_nodes[raw_node["id"]] = node_cls.model_validate(raw_node)
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail=exc.errors()) from exc
-    
+
     ordered_nodes = await _SortNodes(list(parsed_nodes.values()))
 
     # UPSTREAM DATA FLOW
@@ -77,9 +80,9 @@ async def run_graph(raw_nodes: list[dict[str, Any]]):
         for port in node.ports:
             if port.direction == PortDirection.INPUT:
                 for dependecy in port.connectedNode:
-                    for downStreamPort in parsed_nodes[dependecy].ports:
-                        if downStreamPort.name == "result": 
-                            port.value = downStreamPort.value
+                    for up_port in parsed_nodes[dependecy].ports:
+                        if up_port.direction == PortDirection.OUTPUT and node.id in up_port.connectedNode:
+                            port.value = up_port.value
 
         yield ServerSentEvent(
             event="current_node_exec",
@@ -89,7 +92,9 @@ async def run_graph(raw_nodes: list[dict[str, Any]]):
         if hasattr(node, "execute_async"):
             await node.execute_async()
         else:
-            node.execute()
+            result = node.execute()
+            if inspect.isawaitable(result):
+                await result
 
         # YIELD TO FRONTEND
         yield ServerSentEvent(

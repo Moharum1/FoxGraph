@@ -1,9 +1,13 @@
+import base64
+import io
+import json
 from typing import Any
+import pandas as pd
 from pydantic import Field
 from GraphSystem.AgentClient import DEFAULT_NVIDIA_MODEL, run_agent
 import asyncio
 from GraphSystem.BaseNode import Node, Port, PortTypes, PortDirection, RenderMode
-
+from backend.HMI_Parsing import parse_xml, extract_embedded_symbols
 
 class AddNode(Node):
     category: str = "Math"
@@ -71,18 +75,29 @@ class ConstantStringNode(Node):
         return self.ports[0].value
 
 
-class XmlFileUploadNode(Node):
+class HMIFileUploadNode(Node):
     category: str = "Input"
-    name: str = "XML File Upload"
-    type: str = "file_upload_xml"
+    name: str = "HMI File Upload"
+    type: str = "hmi_file_upload"
     render_mode: RenderMode = RenderMode.CUSTOM
     filename: str = ""
     ports: list[Port] = Field(default_factory=lambda: [
-        Port(name="result", type=PortTypes.STRING, direction=PortDirection.OUTPUT, value=""),
+        Port(name="xml", type=PortTypes.XML, direction=PortDirection.OUTPUT, value=""),
+        Port(name="symbols", type=PortTypes.DICT, direction=PortDirection.OUTPUT, value={}),
     ])
 
     async def execute(self) -> Any:
-        return self.ports[0].value
+        xml_port = next((p for p in self.ports if p.name == "xml"), None)
+        symbols_port = next((p for p in self.ports if p.name == "symbols"), None)
+        if not xml_port or not symbols_port:
+            return None
+
+        raw = xml_port.value
+        if isinstance(raw, str) and raw.lstrip("\ufeff \t\r\n").startswith("<"):
+            symbols = extract_embedded_symbols(raw)
+            symbols_port.value = symbols
+            return symbols
+        return symbols_port.value
 
 
 class AgentNode(Node):
@@ -144,3 +159,49 @@ class OutputStringNode(Node):
 
     async def execute(self) -> Any:
         return self.ports[0].value
+
+
+class ToExcelNode(Node):
+    category: str = "Output"
+    name: str = "To Excel"
+    type: str = "to_excel"
+    render_mode: RenderMode = RenderMode.CUSTOM
+    filename: str = "hmi_export.xlsx"
+    file_base64: str = ""
+    row_count: int = 0
+    ports: list[Port] = Field(default_factory=lambda: [
+        Port(name="symbols", type=PortTypes.DICT, direction=PortDirection.INPUT, value={}),
+    ])
+
+    async def execute(self) -> Any:
+        raw_symbols = self.ports[0].value
+        symbols: dict[str, Any] = raw_symbols if isinstance(raw_symbols, dict) else {}
+
+        rows = []
+        for key, item in symbols.items():
+            if not isinstance(item, dict):
+                continue
+            custom_props = item.get("customProperties", {})
+            for key, value in custom_props.items():
+                rows.append({
+                    "Name": item.get("name", key),
+                    "Parent": item.get("parent", ""),
+                    "Custom Property Name": key,
+                    "Custom Property Value": value['value'],
+                })
+
+        df = pd.DataFrame(rows, columns=["Name", "Parent", "Custom Property Name", "Custom Property Value"])
+
+        buffer = io.BytesIO()
+        with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+            df.to_excel(writer, sheet_name="EmbeddedSymbols", index=False)
+            ws = writer.sheets["EmbeddedSymbols"]
+            ws.column_dimensions["A"].width = 30
+            ws.column_dimensions["B"].width = 30
+            ws.column_dimensions["C"].width = 50
+            ws.column_dimensions["D"].width = 50
+
+        buffer.seek(0)
+        self.file_base64 = base64.b64encode(buffer.read()).decode("ascii")
+        self.row_count = len(df)
+        return self.row_count

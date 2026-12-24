@@ -11,18 +11,20 @@
   } from "@xyflow/svelte";
   import { runGraphStream, type NodeDefinition } from "./api/nodes";
   import { setNodeClickHandler } from "./nodeContext";
-  import BaseNode from "./BaseNode.svelte";
-  import ConstantNode from "./ConstantNode.svelte";
-  import OutputNode from "./OutputNode.svelte";
-  import XmlFileUploadNode from "./XmlFileUploadNode.svelte";
-  import AgentNode from "./AgentNode.svelte";
+  import BaseNode from "./nodes/BaseNode.svelte";
+  import ConstantNode from "./nodes/ConstantNode.svelte";
+  import OutputNode from "./nodes/OutputNode.svelte";
+  import HMIFileUploadNode from "./nodes/HMIFileUploadNode.svelte";
+  import AgentNode from "./nodes/AgentNode.svelte";
+  import ToExcelNode from "./nodes/ToExcelNode.svelte";
 
   const nodeTypes: NodeTypes = {
     BaseNode,
     ConstantNode,
     OutputNode,
-    file_upload_xml: XmlFileUploadNode,
+    hmi_file_upload: HMIFileUploadNode,
     ai_agent: AgentNode,
+    to_excel: ToExcelNode,
   };
 
   const { screenToFlowPosition } = useSvelteFlow();
@@ -45,8 +47,11 @@
   }
 
   function openNodeMenu(nodeId: string, event: MouseEvent | TouchEvent) {
+    event.preventDefault();
     const target = event.target as HTMLElement | null;
-    if (target?.closest("input, textarea, select, button, .svelte-flow__handle")) {
+    if (
+      target?.closest("input, textarea, select, button, .svelte-flow__handle")
+    ) {
       return;
     }
     if (!canvasEl) return;
@@ -228,8 +233,9 @@
     bind:edges
     {nodeTypes}
     deleteKey={["Delete", "Backspace"]}
-    onnodeclick={({ node, event }) => openNodeMenu(node.id, event)}
+    onnodecontextmenu={({ node, event }) => openNodeMenu(node.id, event)}
     onpaneclick={closeMenu}
+    onpanecontextmenu={closeMenu}
     onmovestart={closeMenu}
     class="overview"
     proOptions={{ hideAttribution: true }}

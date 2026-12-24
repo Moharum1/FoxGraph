@@ -1,6 +1,6 @@
 import axios from "axios";
 
-export type PortType = "int" | "float" | "string" | "bool" | "list" | "dict";
+export type PortType = "int" | "float" | "string" | "bool" | "list" | "dict" | "xml";
 export type PortDirection = "Input" | "Output";
 export type render_mode = "standard" | "constant" | "output" | "custom";
 

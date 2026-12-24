@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Handle, Position, type NodeProps, type Node } from "@xyflow/svelte";
-  import type { NodeDefinition, PortType } from "./api/nodes";
-  import { getNodeClickHandler } from "./nodeContext";
+  import type { NodeDefinition, PortType } from "../api/nodes";
+  import { getNodeClickHandler } from "../nodeContext";
 
   let {
     id,
@@ -21,6 +21,7 @@
     bool: "var(--port-bool)",
     list: "var(--port-list)",
     dict: "var(--port-dict)",
+    xml: "var(--port-xml)",
   };
 
   function handleCenterClick(event: MouseEvent) {
@@ -144,7 +145,11 @@
     gap: 10px;
     padding: 10px 12px;
     border-bottom: 1px solid var(--color-surface-sunken);
-    background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
+    background: linear-gradient(
+      180deg,
+      var(--color-surface) 0%,
+      var(--color-surface-muted) 100%
+    );
     border-radius: 10px 10px 0 0;
   }
 
@@ -152,7 +157,11 @@
     width: 32px;
     height: 32px;
     border-radius: 8px;
-    background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-strong) 100%);
+    background: linear-gradient(
+      135deg,
+      var(--color-accent) 0%,
+      var(--color-accent-strong) 100%
+    );
     color: var(--color-on-accent);
     font-size: 16px;
     font-weight: 700;
@@ -230,7 +239,11 @@
     padding: 2px 5px;
     border-radius: 4px;
     color: var(--port-color, var(--color-text-muted));
-    background: color-mix(in srgb, var(--port-color, var(--color-text-muted)) 12%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--port-color, var(--color-text-muted)) 12%,
+      transparent
+    );
     text-transform: lowercase;
   }
 
@@ -258,6 +271,10 @@
     transform: translateY(-50%) scale(1.25);
     background: var(--port-color, var(--color-accent));
     box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--port-color, var(--color-accent)) 25%, transparent);
+      color-mix(
+        in srgb,
+        var(--port-color, var(--color-accent)) 25%,
+        transparent
+      );
   }
 </style>
